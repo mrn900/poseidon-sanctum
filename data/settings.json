@@ -1,0 +1,9 @@
+{
+  "provider": "gemini",
+  "apiKey": "AQ.Ab8RN6I4xPpUj_lUgNnPwUu6A0-cxkoWJaRKkEkf3yeeddCCnw",
+  "model": "gemini-3-flash-preview",
+  "ollamaUrl": "http://localhost:11434",
+  "userName": "H'",
+  "ngrokToken": "3L0RRe55R0YdldxDasEB5kEBg0Z_6CpA2KKADNpBmMHP3QHEJ",
+  "ngrokDomain": "basically-width-glutton.ngrok-free.dev"
+}

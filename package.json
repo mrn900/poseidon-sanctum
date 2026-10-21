@@ -1,0 +1,13 @@
+{
+  "name": "poseidon",
+  "version": "1.0.0",
+  "description": "Poseidon — a private spiritual companion and dream interpreter with long-term memory",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
