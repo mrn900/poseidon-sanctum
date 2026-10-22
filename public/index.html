@@ -10,22 +10,22 @@
   <meta name="application-name" content="Poseidon" />
   <meta name="theme-color" content="#060d14" />
   <meta name="description" content="Poseidon: Spiritual brother, mentor, 30-relic codex, dreams and diary." />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="shortcut icon" href="/favicon.ico" />
-  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180x180.png" />
-  <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152x152.png" />
-  <link rel="apple-touch-icon" sizes="120x120" href="/apple-touch-icon-120x120.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="shortcut icon" href="./favicon.ico" />
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="apple-touch-icon-precomposed" href="./apple-touch-icon-precomposed.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180x180.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="./apple-touch-icon-152x152.png" />
+  <link rel="apple-touch-icon" sizes="120x120" href="./apple-touch-icon-120x120.png" />
   <title>Poseidon</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./theme.css" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -36,7 +36,7 @@
     <!-- ============ SIDEBAR ============ -->
     <aside id="gptSidebarDrawer" class="side" aria-label="Navigation">
       <div class="side-head">
-        <div class="logo" id="sidebarLogoBtn" title="Poseidon"><img src="/icon-192.png" alt="Poseidon" /><span class="side-text">Poseidon</span></div>
+        <div class="logo" id="sidebarLogoBtn" title="Poseidon"><img src="./icon-192.png" alt="Poseidon" /><span class="side-text">Poseidon</span></div>
         <div class="side-head-actions">
           <button id="collapseSidebarBtn" class="icon-btn only-desktop" type="button" title="Collapse or expand sidebar" aria-label="Toggle sidebar">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -327,9 +327,12 @@
           <input id="bookYearInput" placeholder="e.g. 1908" />
         </label>
       </div>
-      <label>Upload Text File (.txt, .md) or Paste Excerpts / Full Doctrines Below
-        <input type="file" id="bookFileInput" accept=".txt,.md,.json" style="margin-bottom:6px;" />
-        <textarea id="bookTextInput" rows="7" placeholder="Paste chapters, passages, philosophical notes, or key laws from the book here. Poseidon will extract the core principles, tactical laws, living axioms, and sovereign directives into his permanent brain..."></textarea>
+      <label>Upload Book (PDF of Any Size, EPUB, TXT) or Paste Excerpts
+        <input type="file" id="bookFileInput" accept=".pdf,.epub,.txt,.md,.json" style="margin-bottom:6px;" />
+        <div id="bookUploadProgress" class="hidden" style="margin: 8px 0; padding: 10px 14px; background: rgba(0, 163, 255, 0.08); border: 1px solid rgba(0, 163, 255, 0.25); border-radius: 8px; font-size: 13px; color: #8bc34a;">
+          <div id="bookUploadStatusText">Ready</div>
+        </div>
+        <textarea id="bookTextInput" rows="6" placeholder="Paste chapters, passages, philosophical notes, or key laws from the book here. If uploading a PDF of any size (50MB+), leave this empty or add personal notes. Poseidon will extract the structure, synthesize detailed chapter masterclasses, and update his brain with living axioms and tactical laws..."></textarea>
       </label>
       <div class="row end">
         <button id="closeBookBtn" type="button" class="ghost">Cancel</button>
@@ -727,7 +730,7 @@
   <!-- ============ ADD TO HOME SCREEN / PWA INSTALL PROMPT ============ -->
   <div id="pwaInstallBanner" class="pwa-install-banner hidden">
     <div class="pwa-banner-left">
-      <img src="/apple-touch-icon.png" class="pwa-banner-icon" alt="Poseidon" />
+      <img src="./apple-touch-icon.png" class="pwa-banner-icon" alt="Poseidon" />
       <div class="pwa-banner-text">
         <strong class="pwa-banner-title">Poseidon</strong>
         <span class="pwa-banner-sub">Install app with crest for offline reading and sync</span>
@@ -744,7 +747,7 @@
     <div class="modal card pwa-guide-card">
       <div class="modal-head">
         <div class="row align-center" style="gap:10px;">
-          <img src="/apple-touch-icon.png" style="width:42px; height:42px; border-radius:10px; border:1px solid #1cd4b6; box-shadow:0 0 14px rgba(28,212,182,0.35);" alt="Poseidon Logo" />
+          <img src="./apple-touch-icon.png" style="width:42px; height:42px; border-radius:10px; border:1px solid #1cd4b6; box-shadow:0 0 14px rgba(28,212,182,0.35);" alt="Poseidon Logo" />
           <div>
             <h3 style="margin:0; font-family:'Cinzel',serif; font-size:18px; color:var(--text-main);">Install Poseidon</h3>
             <span style="font-size:11.5px; color:#1cd4b6;">Golden Crest &bull; Offline Codex &bull; Device Auto-Sync</span>
@@ -787,6 +790,6 @@
     </div>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
