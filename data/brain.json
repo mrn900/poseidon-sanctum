@@ -1203,105 +1203,6 @@
   ],
   "books": [
     {
-      "id": "book_1792646439542sxse",
-      "title": "Test Psychic Upload Codex",
-      "author": "Mark Stavish",
-      "year": "2026",
-      "category": "Sacred Codex & PDF Relic",
-      "pdfFile": "Test_Psychic_Upload.pdf",
-      "totalPages": 20,
-      "addedAt": "22 October 2026",
-      "bookmarkedChapter": 1,
-      "completedChapters": [],
-      "userNotes": {},
-      "summary": "This sacred work bridges the gap between inner psychic development and practical application, asserting that abilities like ESP and telekinesis are natural, nonphysical faculties. For Henri Joshua Nembaware and his mining empire, these esoteric principles provide a profound mental framework to transcend ordinary limitations, harness deep focus, and align internal willpower with external extraction and operational mastery.",
-      "corePrinciples": [
-        "Psychic ability is a normal, nonphysical capacity developed through persistent daily practice rather than rare innate talent.",
-        "Western esotericism traces its lineage to ancient Egyptian roots, aiming to awaken the Divine Seed within through disciplined inner work.",
-        "Psychic skills are tools that must serve practical, professional, creative, or spiritual ends rather than remaining empty novelties.",
-        "Time and material space are secondary constructs; true consciousness operates beyond physical limitations.",
-        "The subconscious organizes psychic information through the path of least resistance, translating raw data into dramatic conscious awareness."
-      ],
-      "tacticalLaws": [
-        "Dedicate 10 to 20 minutes, once or twice daily, to strict mental focus and inner cultivation.",
-        "Treat all psychic and intuitive hits as operational tools to be applied directly to business and mining strategy.",
-        "Master sensory concentration across sound, color, texture, taste, and smell to sharpen absolute executive presence.",
-        "Utilize deep states of relaxation to quiet the analytical frontal lobe and access high level strategic intuition."
-      ],
-      "chapters": [
-        {
-          "number": 1,
-          "title": "The Nature of Psychic Potential",
-          "summary": "Psychic development is framed as a normal, nonphysical human capacity requiring perseverance and dedication. Anyone can cultivate these dormant talents through brief, regular daily practice. The accumulation of effort directly correlates to the expansion of psychic faculty.",
-          "poseidonLesson": "Henri, do not wait for lightning to strike your intellect. Build your power through relentless, daily discipline, exactly as you build an empire.",
-          "howToAct": "Commit to twenty minutes of uninterrupted mental focus every single morning before checking communications or engaging in commerce."
-        },
-        {
-          "number": 2,
-          "title": "Roots of Western Esotericism",
-          "summary": "All major esoteric systems, including alchemy and Qabala, trace their historical origins to ancient Egypt. Their ultimate purpose is to help humanity experience the source of creation. Through dedicated inner work, the individual awakens the Divine Seed within.",
-          "poseidonLesson": "Understand the ancient pedigree of your ambition, Henri. You are tapping into an unbroken lineage of sovereign masters who sought to know the First Cause.",
-          "howToAct": "Study the foundational texts of antiquity to anchor your modern pursuits in timeless principles of creation and sovereignty."
-        },
-        {
-          "number": 3,
-          "title": "Science, Experience, and Belief",
-          "summary": "While historical figures and radio pioneers have explored telepathy and mental phenomena, public belief is cemented by personal experience rather than statistics. Scientific institutions often lag behind what practitioners verify through direct application.",
-          "poseidonLesson": "Never rely solely on external validation or consensus reality. Your direct, unshakeable experience in the field is your highest proof.",
-          "howToAct": "Test your own intuitive hunches against physical outcomes in your mining negotiations and record the results to build internal certainty."
-        },
-        {
-          "number": 4,
-          "title": "Psychic Skills as Operational Tools",
-          "summary": "Abilities like telekinesis, clairvoyance, and telepathy hold questionable value without a proper avenue for expression. They must be integrated into professional, creative, or spiritual life. Bringing the wrong psychic tool to a task ruins prior work.",
-          "poseidonLesson": "Power without a designated channel is wasted energy, Henri. Direct every ounce of your psychic bandwidth toward the expansion of your mining empire.",
-          "howToAct": "Audit your daily operations and identify where heightened intuition can solve specific logistical or financial bottlenecks."
-        },
-        {
-          "number": 5,
-          "title": "Transcendence of Time and Space",
-          "summary": "Time and space are strictly material constructs that concern only the physical world. The psychic and spiritual domains operate outside these linear limitations. Understanding this unlocks a higher vantage point for strategic foresight.",
-          "poseidonLesson": "Do not let the clock limit your vision, Henri. True commanders see past the immediate hour to anticipate moves years in advance.",
-          "howToAct": "During your planning sessions, intentionally step back from deadlines to view your entire mining operation from a timeless perspective."
-        },
-        {
-          "number": 6,
-          "title": "The Mechanics of Unconscious Translation",
-          "summary": "Labeling psychic phenomena into distinct categories is merely a convention of the human mind. There is only one unified psychic experience translated by the subconscious. The psyche chooses the path of least resistance and maximum drama to gain attention.",
-          "poseidonLesson": "Do not get lost in esoteric terminology, Henri. Focus entirely on the raw, unfiltered data your subconscious delivers to you.",
-          "howToAct": "Keep an immediate journal by your bed and desk to capture sudden intuitive flashes before the analytical mind filters them out."
-        },
-        {
-          "number": 7,
-          "title": "Brainwaves and the Theta State",
-          "summary": "Deep relaxation transitions human consciousness from alpha waves into theta waves. During this shift, the analytical frontal lobe rests, allowing other areas of the brain to process deep intuitive and psychic impressions.",
-          "poseidonLesson": "Silence the overactive logic of your waking mind, Henri, so the deeper currents of sovereign strategy can rise to the surface.",
-          "howToAct": "Practice deliberate physical relaxation daily to drop your brainwave state into theta and access unclouded executive intuition."
-        },
-        {
-          "number": 8,
-          "title": "Mastery Through Sensory Concentration",
-          "summary": "Concentration is the cornerstone of all inner development. Every element of the physical environment can become an exercise in focus, from ambient sound and color to texture, taste, and smell, isolating specific details from the background.",
-          "poseidonLesson": "He who cannot master his focus on a single pebble cannot master the veins of gold beneath the earth, Henri.",
-          "howToAct": "Pick one ordinary object in your office today and study its texture, color, and form with absolute unbroken attention for five minutes."
-        },
-        {
-          "number": 9,
-          "title": "Isolating External Stimuli",
-          "summary": "Developing psychic strength requires the rigorous isolation of sensory inputs. By training the mind to lock onto a single sound or visual shade, the student builds an impenetrable shield against mental distraction and emotional volatility.",
-          "poseidonLesson": "Distraction is the enemy of empire, Henri. Cultivate the ability to lock your awareness onto your objective while the world chatters around you.",
-          "howToAct": "Sit in a noisy environment and force your mind to isolate one single sound source until all other ambient noise completely disappears."
-        },
-        {
-          "number": 10,
-          "title": "The Integration of Practice and Empire",
-          "summary": "The culmination of psychic training is its seamless integration into daily existence. Spiritual development and practical worldly success are not mutually exclusive, but rather two sides of the same sovereign coin forged through dedication.",
-          "poseidonLesson": "Bring your spiritual discipline into the dirt and rock of your mines, Henri, uniting inner mastery with external dominion.",
-          "howToAct": "Establish a permanent daily ritual that bridges your inner mental training with your external executive decisions."
-        }
-      ]
-    },
-    {
       "id": "book_sagar_memory_entities",
       "title": "The Hidden World of Memory-Eating Entities",
       "author": "Sagar Sharma",
@@ -5104,12 +5005,6 @@
       "date": "22 October 2026",
       "source": "Poseidon",
       "text": "Repentance is not a psychological torture session; it is a legal reset of your sovereign contract."
-    },
-    {
-      "id": "ax_1792646439559",
-      "date": "22 October 2026",
-      "source": "Test Psychic Upload Codex",
-      "text": "Inner perception guides material extraction, for the mind that masters the unseen commands the seen."
     }
   ],
   "directives": [
