@@ -3,3 +3,7 @@ bin/
 *.log
 Poseidon-Pocket-Sanctum.html
 ancient_books/
+
+__pycache__/
+.netlify/
+
