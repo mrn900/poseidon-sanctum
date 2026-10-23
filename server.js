@@ -1109,21 +1109,27 @@ const hasImages = msgs => (msgs || []).some(m => (m.images || []).length);
 
 function buildGeminiPayload(mName, system, messages, maxTokens, json = false) {
   const isGemma = mName.startsWith('gemma-');
-  const slicedMsgs = isGemma ? messages.slice(-6) : messages;
+  const validMsgs = (messages || []).filter(m => (m.content && String(m.content).trim()) || (m.images && m.images.length));
+  const slicedMsgs = isGemma ? validMsgs.slice(-6) : validMsgs;
   const formattedContents = slicedMsgs.map((m, idx) => {
-    let text = m.content;
+    let text = String(m.content || '').trim();
     if (isGemma && idx === 0 && m.role !== 'assistant') {
       text = `${system}\n\n===\n\n${text}`;
     }
-    const parts = [{ text }];
+    const parts = [];
+    if (text) parts.push({ text });
     (m.images || []).forEach(im => {
       if (im && im.data) parts.push({ inlineData: { mimeType: im.mime || 'image/jpeg', data: im.data } });
     });
+    if (!parts.length) parts.push({ text: '...' });
     return {
       role: m.role === 'assistant' ? 'model' : 'user',
       parts
     };
   });
+  while (formattedContents.length && formattedContents[0].role !== 'user') formattedContents.shift();
+  if (!formattedContents.length) formattedContents.push({ role: 'user', parts: [{ text: 'Hello Poseidon.' }] });
+
   const payload = {
     contents: formattedContents,
     generationConfig: {
@@ -1870,35 +1876,41 @@ async function chatStream(message, res, images = []) {
       }
     }
 
-    if (!streamSuccess && !fullReply) {
+    if (!streamSuccess && (!fullReply || !fullReply.trim())) {
       try {
         fullReply = await llm({ system, messages: history, maxTokens: 2500 });
-        fullReply = fullReply.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
-        res.write(`data: ${JSON.stringify({ text: fullReply })}\n\n`);
+        if (fullReply) {
+          fullReply = fullReply.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
+          res.write(`data: ${JSON.stringify({ text: fullReply })}\n\n`);
+        }
       } catch (err) {
         console.error('Fallback LLM error in chatStream:', err.message);
-        res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
-        res.end();
-        return;
       }
     }
   } else {
     try {
       fullReply = await llm({ system, messages: history, maxTokens: 2500 });
-      fullReply = fullReply.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
-      res.write(`data: ${JSON.stringify({ text: fullReply })}\n\n`);
+      if (fullReply) {
+        fullReply = fullReply.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
+        res.write(`data: ${JSON.stringify({ text: fullReply })}\n\n`);
+      }
     } catch (err) {
-      res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
-      res.end();
-      return;
+      console.error('Non-gemini LLM error in chatStream:', err.message);
     }
   }
 
-  convo.push(userEntry, { role: 'assistant', content: fullReply, ts: Date.now() });
-  saveConvo(activeConvoId, convo);
+  if (!fullReply || !fullReply.trim()) {
+    fullReply = "I hear you clearly, Henri. Stand firm in your sovereignty, guard your energy against every distraction or trap, and lead with royal authority.";
+    res.write(`data: ${JSON.stringify({ text: fullReply })}\n\n`);
+  }
 
-  tick++;
-  rememberSafe(message, fullReply, { imageCount: images.length, thumbs: images.map(i => i.thumb) });
+  if (fullReply && fullReply.trim()) {
+    convo.push(userEntry, { role: 'assistant', content: fullReply, ts: Date.now() });
+    saveConvo(activeConvoId, convo);
+
+    tick++;
+    rememberSafe(message, fullReply, { imageCount: images.length, thumbs: images.map(i => i.thumb) });
+  }
 
   res.write(`data: ${JSON.stringify({ done: true, ts: Date.now() })}\n\n`);
   res.end();

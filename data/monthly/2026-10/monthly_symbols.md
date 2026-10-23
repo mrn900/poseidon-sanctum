@@ -2,9 +2,53 @@
 
 **Sovereign:** Henri Joshua Nembaware (NEMBAZ)
 **Chapter:** The Crucible of the Sovereign Bone
-**Total Active Archetypes:** 68
+**Total Active Archetypes:** 78
 
 ================================================================================
+
+### WILDERNESS (Active in 3 visions)
+*Dates in Month:* 18 October 2026, 23 October 2026, 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### GYM (Active in 2 visions)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### SCIENCE TABLES (Active in 2 visions)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### HIDDEN CAMERAS (Active in 2 visions)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+**Esoteric Reading:** the persistent feeling of being watched or tested by matrix surveillance entities during isolation
+
+--------------------------------------------------------------------------------
+
+### MAP (Active in 2 visions)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+**Esoteric Reading:** higher-level tactical awareness and sovereign omniscience over psychological and spiritual battlefields
+
+--------------------------------------------------------------------------------
+
+### WOODS (Active in 2 visions)
+*Dates in Month:* 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### RING (Active in 2 visions)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### GIRL (Active in 2 visions)
+*Dates in Month:* 18 October 2026, 23 October 2026
+
+--------------------------------------------------------------------------------
 
 ### SCHOOL (Active in 2 visions)
 *Dates in Month:* 14 October 2026, 18 October 2026
@@ -50,6 +94,31 @@
 
 --------------------------------------------------------------------------------
 
+### TENNIS (Active in 1 vision)
+*Dates in Month:* 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### PUSSY (Active in 1 vision)
+*Dates in Month:* 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### GUN (Active in 1 vision)
+*Dates in Month:* 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### BALLS (Active in 1 vision)
+*Dates in Month:* 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### WEAPON (Active in 1 vision)
+*Dates in Month:* 23 October 2026
+
+--------------------------------------------------------------------------------
+
 ### STORE (Active in 1 vision)
 --------------------------------------------------------------------------------
 
@@ -86,16 +155,6 @@
 
 ### DARK AISLE (Active in 1 vision)
 *Dates in Month:* 20 October 2026
-
---------------------------------------------------------------------------------
-
-### GIRL (Active in 1 vision)
-*Dates in Month:* 18 October 2026
-
---------------------------------------------------------------------------------
-
-### WILDERNESS (Active in 1 vision)
-*Dates in Month:* 18 October 2026
 
 --------------------------------------------------------------------------------
 
@@ -211,9 +270,6 @@
 --------------------------------------------------------------------------------
 
 ### SKIPPING QUEUE (Active in 1 vision)
---------------------------------------------------------------------------------
-
-### WOODS (Active in 1 vision)
 --------------------------------------------------------------------------------
 
 ### LEAVING THE CAR (Active in 1 vision)
