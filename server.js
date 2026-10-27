@@ -2088,6 +2088,17 @@ function startCloudflareTunnel(force = false) {
   if (tunnelStarting) return tunnelStarting;
   tunnelStarting = (async () => {
     try {
+      const tunnelFile = path.join(DATA_DIR, 'tunnel.url');
+      if (fs.existsSync(tunnelFile)) {
+        const fileUrl = fs.readFileSync(tunnelFile, 'utf8').trim();
+        if (fileUrl.startsWith('http') && await probeTunnel(fileUrl)) {
+          tunnelUrl = fileUrl;
+          tunnelStatus = 'running';
+          tunnelLastCheck = { at: Date.now(), ok: true };
+          publishTunnelBeacon(tunnelUrl).catch(() => {});
+          return { ok: true, tunnelUrl, status: 'running' };
+        }
+      }
       if (!force && tunnelProcess && tunnelUrl) {
         const fresh = Date.now() - tunnelLastCheck.at < 20000 && tunnelLastCheck.ok;
         const alive = fresh || await probeTunnel(tunnelUrl);
