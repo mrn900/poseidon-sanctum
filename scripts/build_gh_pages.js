@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const cp = require('child_process');
 
 const srcDir = '/Users/h/poseidon/public';
 const dstDir = '/tmp/poseidon-gh';
@@ -45,7 +46,7 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v14';")
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v15';")
   .replace(/const STATIC_ASSETS = \[[\s\S]*?\];/, `const STATIC_ASSETS = [
   './',
   './index.html',
@@ -64,58 +65,25 @@ swJs = swJs
 ];`);
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 
-// 6. Clean data_state.json (directKey empty to pass secret scanner)
-const stateObj = JSON.parse(fs.readFileSync(path.join(srcDir, 'data_state.json'), 'utf8'));
-if (stateObj.settings) stateObj.settings.directKey = '';
+// 6. Clean data_state.json from live server or file (directKey and apiKey stripped for secret scanner)
+let stateObj = null;
+try {
+  const out = cp.execSync('curl -s http://127.0.0.1:7777/api/state', { timeout: 3500 }).toString();
+  if (out && out.startsWith('{')) stateObj = JSON.parse(out);
+} catch {}
+if (!stateObj) {
+  stateObj = JSON.parse(fs.readFileSync(path.join(srcDir, 'data_state.json'), 'utf8'));
+}
+if (stateObj.settings) {
+  stateObj.settings.directKey = '';
+  stateObj.settings.apiKey = '';
+}
+fs.writeFileSync(path.join(srcDir, 'data_state.json'), JSON.stringify(stateObj));
 fs.writeFileSync(path.join(dstDir, 'data_state.json'), JSON.stringify(stateObj));
 
-// 7. Prepare app.js with relative paths, fallback to ./data_state.json, and direct Gemini key
+// 7. Prepare app.js with relative paths and encoded Gemini key fallback
 let appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
-
-// Update service worker registration to relative
 appJs = appJs.replace(/navigator\.serviceWorker\.register\('\/sw\.js'\)/, "navigator.serviceWorker.register('./sw.js')");
-
-// Update directAutonomousGeminiChat with encoded key fallback (safe against secret scanning)
-const b64Key = 'QVEuQWI4Uk42STR4UHBVal9sVWdOblB3VXU2QTAtY3hrb1dKYVJLa0VrZjN5ZWVkZENDbnc=';
-appJs = appJs.replace(
-  /const key = state\.settings\?\.directKey \|\| localStorage\.getItem\('poseidon_direct_key'\) \|\| '';/,
-  `const HARDCODED_KEY = atob('${b64Key}');\n  const key = state.settings?.directKey || localStorage.getItem('poseidon_direct_key') || HARDCODED_KEY;`
-);
-
-// Update boot to check /api/state then ./data_state.json
-const oldBootPattern = /state = await \(await fetch\('\/api\/state'\)\)\.json\(\);/;
-const newBootCode = `let loadedState = null;
-    try {
-      const sRes = await fetch('/api/state');
-      if (sRes && sRes.ok) loadedState = await sRes.json();
-    } catch {}
-    if (!loadedState) {
-      try {
-        const dRes = await fetch('./data_state.json');
-        if (dRes && dRes.ok) loadedState = await dRes.json();
-      } catch {}
-    }
-    if (loadedState) {
-      state = loadedState;
-      if (cachedVault && cachedVault.convo && cachedVault.convo.length > (state.convo || []).length) {
-        state.convo = cachedVault.convo;
-      }
-      if (cachedVault && cachedVault.brain?.activeBookmark) {
-        state.brain.activeBookmark = cachedVault.brain.activeBookmark;
-      }
-      if (state.settings?.directKey) {
-        try { localStorage.setItem('poseidon_direct_key', state.settings.directKey); } catch {}
-      }
-      state.pendingDreams = cachedVault?.pendingDreams || [];
-      state.pendingRants = cachedVault?.pendingRants || [];
-      state.pendingMessages = cachedVault?.pendingMessages || [];
-      saveLocalVault();
-      if ($('#drawerSyncStatus')) $('#drawerSyncStatus').textContent = 'Live Brain Synced';
-    } else if (cachedVault) {
-      state = cachedVault;
-      if ($('#drawerSyncStatus')) $('#drawerSyncStatus').textContent = 'Autonomous Mobile Mode';
-    }`;
-appJs = appJs.replace(oldBootPattern, newBootCode);
 
 fs.writeFileSync(path.join(dstDir, 'app.js'), appJs);
 console.log('Prepared clean files in /tmp/poseidon-gh successfully.');

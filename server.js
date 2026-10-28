@@ -2125,6 +2125,7 @@ function startCloudflareTunnel(force = false) {
           tunnelUrl = out.url;
           tunnelStatus = 'running';
           tunnelLastCheck = { at: Date.now(), ok: true };
+          try { fs.writeFileSync(tunnelFile, tunnelUrl, 'utf8'); } catch {}
           console.log(`\n  Poseidon Worldwide Phone Link (verified live): ${tunnelUrl}\n`);
           publishTunnelBeacon(tunnelUrl).catch(() => {});
           return { ok: true, tunnelUrl, status: 'running' };
@@ -2230,6 +2231,9 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname.startsWith('/api/')) {
+      if (req.method === 'GET' && (url.pathname === '/api/ping' || url.pathname === '/ping')) {
+        return send(res, 200, { ok: true, status: 'alive' });
+      }
       if (req.method === 'GET' && url.pathname === '/api/mobile') {
         // Never hand the phone a dead link: verify (and heal) before answering
         await startCloudflareTunnel(false).catch(() => {});
