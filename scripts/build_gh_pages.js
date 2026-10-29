@@ -36,17 +36,21 @@ manifest.icons = (manifest.icons || []).map(ic => ({
 }));
 fs.writeFileSync(path.join(dstDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
-// 4. Prepare index.html with relative paths
+// 4. Prepare index.html with relative paths and cache-busting
+const vStamp = Date.now();
 let indexHtml = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
 indexHtml = indexHtml
-  .replace(/href="\/(style\.css|theme\.css|manifest\.json|favicon\.ico|favicon\.png|icon-192\.png|apple-touch-icon[^"]*)"/g, 'href="./$1"')
-  .replace(/src="\/(icon-192\.png|icon-512\.png|apple-touch-icon[^"]*|app\.js)"/g, 'src="./$1"');
+  .replace(/href="(\.|\/)?\/style\.css[^"]*"/g, `href="./style.css?v=${vStamp}"`)
+  .replace(/href="(\.|\/)?\/theme\.css[^"]*"/g, `href="./theme.css?v=${vStamp}"`)
+  .replace(/href="\/(manifest\.json|favicon\.ico|favicon\.png|icon-192\.png|apple-touch-icon[^"]*)"/g, 'href="./$1"')
+  .replace(/src="(\.|\/)?\/app\.js[^"]*"/g, `src="./app.js?v=${vStamp}"`)
+  .replace(/src="\/(icon-192\.png|icon-512\.png|apple-touch-icon[^"]*)"/g, 'src="./$1"');
 fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v16';")
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v17';")
   .replace(/const STATIC_ASSETS = \[[\s\S]*?\];/, `const STATIC_ASSETS = [
   './',
   './index.html',
