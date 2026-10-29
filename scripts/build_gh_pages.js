@@ -68,9 +68,11 @@ fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 // 6. Clean data_state.json from live server or file (directKey and apiKey stripped for secret scanner)
 let stateObj = null;
 try {
-  const out = cp.execSync('curl -s http://127.0.0.1:7777/api/state', { timeout: 3500 }).toString();
+  const out = cp.execSync('curl -s http://127.0.0.1:7777/api/state', { timeout: 15000, maxBuffer: 50 * 1024 * 1024 }).toString();
   if (out && out.startsWith('{')) stateObj = JSON.parse(out);
-} catch {}
+} catch (e) {
+  console.warn('Could not fetch live state from server:', e.message);
+}
 if (!stateObj) {
   stateObj = JSON.parse(fs.readFileSync(path.join(srcDir, 'data_state.json'), 'utf8'));
 }
