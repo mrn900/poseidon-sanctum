@@ -1010,12 +1010,12 @@ function buildChronologicalTimeline() {
     const dLabel = m.ts
       ? new Date(m.ts).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
       : 'Earlier';
-    addEntry(dLabel, `Chat: "${txt.slice(0, 220)}${txt.length > 220 ? '...' : ''}"`);
+    addEntry(dLabel, `"${txt.slice(0, 120)}${txt.length > 120 ? '...' : ''}"`);
   }
 
   const lines = [];
   for (const [dLabel, items] of dayMap.entries()) {
-    lines.push(`* [${dLabel}]: ${items.slice(0, 6).join(' | ')}`);
+    lines.push(`* [${dLabel}]: ${items.slice(0, 3).join(' | ')}`);
   }
   return lines.join('\n');
 }
@@ -1023,12 +1023,11 @@ function buildChronologicalTimeline() {
 function systemPrompt() {
   const name = settings.userName ? settings.userName : 'Henri Joshua Nembaware (NEMBAZ)';
   const booksSection = (brain.books || []).map((b, idx) => {
-    const principles = (b.corePrinciples || []).slice(0, 2).map(p => `   * ${p}`).join('\n');
-    const laws = (b.tacticalLaws || []).slice(0, 2).map(l => `   * [LAW]: ${l}`).join('\n');
     const chapCount = Array.isArray(b.chapters) ? b.chapters.length : 0;
-    const bmChap = b.bookmarkedChapter ? ` [Bookmarked at Ch.${b.bookmarkedChapter}/${chapCount}]` : '';
-    return `${idx + 1}. ${b.title.toUpperCase()} (${b.author || 'Sacred Text'}, ${b.year || ''})${bmChap}:\n   Summary: ${b.summary}\n${principles}\n${laws}`;
-  }).join('\n\n');
+    const bmChap = b.bookmarkedChapter ? ` [Ch.${b.bookmarkedChapter}/${chapCount}]` : '';
+    const sum = String(b.summary || '').slice(0, 140);
+    return `${idx + 1}. ${b.title} (${b.author || 'Sacred Text'})${bmChap}: ${sum}`;
+  }).join('\n');
 
   const nowFullStr = formatDateTimeServer(Date.now());
 
@@ -1078,7 +1077,7 @@ ${getChatHistorySection()}
 === HENRI'S LIVE READING BOOKMARK (WHERE HE IS CURRENTLY AT) ===
 ${getActiveBookmarkSection()}
 
-=== HENRI'S SACRED CODEX LIBRARY & INTEGRATED PHILOSOPHIES (${(brain.books || []).length} BOOKS & SACRED RELICS) ===
+=== HENRI'S SACRED CODEX LIBRARY (${(brain.books || []).length} BOOKS) ===
 ${booksSection}
 
 TODAY'S CURRENT DATE & TIME: ${nowFullStr}
@@ -1098,38 +1097,38 @@ function brainDigest() {
     out.push(`\n## Chronological Master Timeline of Past Chats by Date\n${chronoTimeline}`);
   }
   if (b.axioms && b.axioms.length) {
-    out.push(`\n## Living Philosophical Axioms\n` + b.axioms.slice(-20).map(a => `- [${a.date || 'Axiom'} | ${a.source || 'Gnosis'}] ${a.text}`).join('\n'));
+    out.push(`\n## Living Philosophical Axioms\n` + b.axioms.slice(-12).map(a => `- [${a.date || 'Axiom'} | ${a.source || 'Gnosis'}] ${a.text}`).join('\n'));
   }
   if (b.directives && b.directives.length) {
     const activeDirs = b.directives.filter(d => d.status !== 'completed');
     if (activeDirs.length) {
-      out.push(`\n## Active Sovereign Directives\n` + activeDirs.slice(-12).map(d => `- [${d.date || 'Active'} | ${d.category || 'Directive'}] ${d.text}`).join('\n'));
+      out.push(`\n## Active Sovereign Directives\n` + activeDirs.slice(-10).map(d => `- [${d.date || 'Active'} | ${d.category || 'Directive'}] ${d.text}`).join('\n'));
     }
   }
   if (b.facts && b.facts.length) {
-    out.push(`\n## Established Truths & Facts (Dated)\n` + b.facts.slice(-50).map(f => `- [${f.date || (f.ts ? new Date(f.ts).toISOString().slice(0, 10) : 'Known Truth')}] ${f.text || f.summary || ''}`).join('\n'));
+    out.push(`\n## Established Truths & Facts (Dated)\n` + b.facts.slice(-30).map(f => `- [${f.date || (f.ts ? new Date(f.ts).toISOString().slice(0, 10) : 'Known Truth')}] ${f.text || f.summary || ''}`).join('\n'));
   }
   if (b.events && b.events.length) {
-    out.push(`\n## Key Life Events Timeline (Dated)\n` + b.events.slice(-35).map(e => `- [${e.date || 'Recorded'}] ${e.summary || (e.title ? e.title + ': ' + (e.what || '') : e.what || '')}${e.feeling ? ` (Feeling: ${e.feeling})` : ''}`).join('\n'));
+    out.push(`\n## Key Life Events Timeline (Dated)\n` + b.events.slice(-25).map(e => `- [${e.date || 'Recorded'}] ${e.summary || (e.title ? e.title + ': ' + (e.what || '') : e.what || '')}${e.feeling ? ` (Feeling: ${e.feeling})` : ''}`).join('\n'));
   }
   if (b.dreams && b.dreams.length) {
     out.push(`\n## Dream Chronicle (${b.dreams.length} total visions, dated)\n` +
-      b.dreams.slice(-35).map(d =>
-        `- [${d.date || 'Undated'}] "${d.title || 'Dream'}": ${String(d.summary || d.text || d.narrative || '').slice(0, 260)}${d.interpretation ? ` | Reading: ${String(d.interpretation).slice(0, 180)}` : ''}`
+      b.dreams.slice(-18).map(d =>
+        `- [${d.date || 'Undated'}] "${d.title || 'Dream'}": ${String(d.summary || d.text || d.narrative || '').slice(0, 180)}${d.interpretation ? ` | Reading: ${String(d.interpretation).slice(0, 120)}` : ''}`
       ).join('\n'));
   }
   if (b.rants && b.rants.length) {
     out.push(`\n## Daily Rants, Diary & Waking Thoughts (${b.rants.length} total logs, dated)\n` +
-      b.rants.slice(-45).map(r =>
-        `- [${r.date || 'Undated'}] "${r.title || 'Waking Thoughts'}": ${String(r.text || r.summary || '').slice(0, 280)}`
+      b.rants.slice(-20).map(r =>
+        `- [${r.date || 'Undated'}] "${r.title || 'Waking Thoughts'}": ${String(r.text || r.summary || '').slice(0, 180)}`
       ).join('\n'));
   }
-  const syms = Object.entries(b.symbols || {}).sort((a, c) => c[1].count - a[1].count).slice(0, 25);
+  const syms = Object.entries(b.symbols || {}).sort((a, c) => c[1].count - a[1].count).slice(0, 15);
   if (syms.length) out.push(`\n## Recurring Symbols & Archetypes\n` + syms.map(([n, s]) =>
-    `- ${n} (x${s.count}, dates: ${s.dates.slice(-4).join(', ')}): ${s.meanings.slice(-2).join(' / ')}`).join('\n'));
-  if (b.struggles && b.struggles.length) out.push(`\n## Burdens & Shadow Material (Dated)\n` + b.struggles.slice(-25).map(s => `- [${s.date}] ${s.text}`).join('\n'));
-  if (b.visuals && b.visuals.length) out.push(`\n## Images Henri Has Shown You\n` + b.visuals.slice(-12).map(v => `- [${v.date}] ${v.description}${v.meaning ? ` | Meaning: ${v.meaning}` : ''}`).join('\n'));
-  if (b.patterns && b.patterns.length) out.push(`\n## Unlocked Patterns\n` + b.patterns.slice(-8).map(p => `- ${p.title}: ${p.meaning}`).join('\n'));
+    `- ${n} (x${s.count}, dates: ${s.dates.slice(-3).join(', ')}): ${s.meanings.slice(-2).join(' / ')}`).join('\n'));
+  if (b.struggles && b.struggles.length) out.push(`\n## Burdens & Shadow Material (Dated)\n` + b.struggles.slice(-12).map(s => `- [${s.date}] ${s.text}`).join('\n'));
+  if (b.visuals && b.visuals.length) out.push(`\n## Images Henri Has Shown You\n` + b.visuals.slice(-8).map(v => `- [${v.date}] ${v.description}${v.meaning ? ` | Meaning: ${v.meaning}` : ''}`).join('\n'));
+  if (b.patterns && b.patterns.length) out.push(`\n## Unlocked Patterns\n` + b.patterns.slice(-6).map(p => `- ${p.title}: ${p.meaning}`).join('\n'));
   return out.join('\n');
 }
 
@@ -1147,11 +1146,11 @@ function echoes(message, recentCount) {
     const w = words(m.content); let s = 0;
     q.forEach(x => { if (w.has(x)) s++; });
     return { m, s };
-  }).filter(x => x.s >= 1).sort((a, b) => b.s - a.s).slice(0, 10);
+  }).filter(x => x.s >= 1).sort((a, b) => b.s - a.s).slice(0, 6);
   if (!scored.length) return '';
   return '\n\n=== ECHOES (older moments related to what they just said) ===\n' +
     scored.sort((a, b) => a.m.ts - b.m.ts).map(({ m }) =>
-      `[${formatDateTimeServer(m.ts)}] ${m.role === 'user' ? 'HENRI' : 'POSEIDON'}: ${m.content.slice(0, 450)}`).join('\n');
+      `[${formatDateTimeServer(m.ts)}] ${m.role === 'user' ? 'HENRI' : 'POSEIDON'}: ${m.content.slice(0, 300)}`).join('\n');
 }
 
 const hasImages = msgs => (msgs || []).some(m => (m.images || []).length);
@@ -1179,11 +1178,13 @@ function buildGeminiPayload(mName, system, messages, maxTokens, json = false) {
   while (formattedContents.length && formattedContents[0].role !== 'user') formattedContents.shift();
   if (!formattedContents.length) formattedContents.push({ role: 'user', parts: [{ text: 'Hello Poseidon.' }] });
 
+  const supportsThinkingConfig = mName.includes('gemini-3') || mName.includes('gemini-2.5');
   const payload = {
     contents: formattedContents,
     generationConfig: {
       temperature: json ? 0.3 : 0.85,
       maxOutputTokens: maxTokens,
+      ...(supportsThinkingConfig ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       ...(json && !isGemma ? { responseMimeType: 'application/json' } : {})
     },
     safetySettings: [
@@ -1222,16 +1223,7 @@ async function llm({ system, messages, json = false, maxTokens = 2048 }) {
     const candidateModels = [
       activeModel,
       'gemini-3-flash-preview',
-      'gemini-3.5-flash-lite',
-      'gemini-3.5-flash',
-      'gemini-3.8-flash',
-      'gemini-3.7-flash',
-      'gemini-3.6-flash',
-      'gemini-3.1-flash-lite',
-      'gemini-flash-latest',
-      'gemini-flash-lite-latest',
-      'gemma-4-31b-it',
-      'gemma-4-26b-a4b-it'
+      'gemma-4-31b-it'
     ].filter((v, i, a) => v && a.indexOf(v) === i && !(hasImages(messages) && v.startsWith('gemma-')));
     let outcome = null;
     for (const cand of candidateModels) {
@@ -1807,7 +1799,7 @@ Return strict JSON:
 }
 
 // ---------------------------------------------------------------- chat
-const RECENT = 60;
+const RECENT = 20;
 function cleanImages(images) {
   return (Array.isArray(images) ? images : []).filter(im => im && typeof im.data === 'string' && im.data.length > 100).slice(0, 6)
     .map(im => ({ mime: im.mime || 'image/jpeg', data: im.data, thumb: im.thumb || '' }));
@@ -1837,8 +1829,11 @@ async function chat(message, images = []) {
 
   let reply = await llm({ system, messages: history, maxTokens: 2500 });
   reply = reply.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
-  convo.push(userEntry, { role: 'assistant', content: reply, ts: Date.now() });
+  const assistantEntry = { role: 'assistant', content: reply, ts: Date.now() };
+  convo.push(userEntry, assistantEntry);
   saveConvo(activeConvoId, convo);
+  publishChatRelayPair(userEntry, assistantEntry);
+  scheduleGitHubStatePush('chat');
 
   tick++;
   rememberSafe(message, reply, { imageCount: images.length, thumbs: images.map(i => i.thumb) });
@@ -1872,16 +1867,7 @@ async function chatStream(message, res, images = []) {
     const candidateModels = [
       activeModel,
       'gemini-3-flash-preview',
-      'gemini-3.5-flash-lite',
-      'gemini-3.5-flash',
-      'gemini-3.8-flash',
-      'gemini-3.7-flash',
-      'gemini-3.6-flash',
-      'gemini-3.1-flash-lite',
-      'gemini-flash-latest',
-      'gemini-flash-lite-latest',
-      'gemma-4-31b-it',
-      'gemma-4-26b-a4b-it'
+      'gemma-4-31b-it'
     ].filter((v, i, a) => v && a.indexOf(v) === i && !(hasImages(history) && v.startsWith('gemma-')));
     let streamSuccess = false;
 
@@ -1969,8 +1955,11 @@ async function chatStream(message, res, images = []) {
   }
 
   if (fullReply && fullReply.trim()) {
-    convo.push(userEntry, { role: 'assistant', content: fullReply, ts: Date.now() });
+    const assistantEntry = { role: 'assistant', content: fullReply, ts: Date.now() };
+    convo.push(userEntry, assistantEntry);
     saveConvo(activeConvoId, convo);
+    publishChatRelayPair(userEntry, assistantEntry);
+    scheduleGitHubStatePush('chat-stream');
 
     tick++;
     rememberSafe(message, fullReply, { imageCount: images.length, thumbs: images.map(i => i.thumb) });
@@ -2203,10 +2192,130 @@ function startCloudflareTunnel(force = false) {
   return tunnelStarting;
 }
 
-const BEACON_TOPIC = 'poseidon_nembaz_sanctum_v1';
+const BEACON_TOPIC = 'poseidon_nembaz_sanctum_v2';
+const CHAT_RELAY_TOPIC = 'poseidon_nembaz_chat_relay_v2';
+let lastPublishedBeaconUrl = '';
+let ghPushTimer = null;
+let ghPushRunning = false;
+let ghPushQueued = false;
+
+function scheduleGitHubStatePush(reason = 'sync') {
+  if (ghPushTimer) clearTimeout(ghPushTimer);
+  ghPushTimer = setTimeout(() => {
+    ghPushTimer = null;
+    if (ghPushRunning) {
+      ghPushQueued = true;
+      return;
+    }
+    ghPushRunning = true;
+    const cmd = [
+      `node "${path.join(__dirname, 'scripts', 'build_gh_pages.js')}"`,
+      `if [ -d /tmp/poseidon-gh/.git ]; then git -C /tmp/poseidon-gh add -A && (git -C /tmp/poseidon-gh diff --cached --quiet || git -C /tmp/poseidon-gh commit -m "Auto-sync Sanctum chats (${reason})") && git -C /tmp/poseidon-gh push origin main; fi`,
+      `git -C "${__dirname}" add data/conversation.json data/conversations data/brain.json public/beacon.json 2>/dev/null || true`,
+      `git -C "${__dirname}" diff --cached --quiet || (git -C "${__dirname}" commit -m "Auto-sync Sanctum data (${reason})" && git -C "${__dirname}" push origin main)`
+    ].join(' && ');
+    execFile('sh', ['-c', cmd], { timeout: 45000 }, () => {
+      ghPushRunning = false;
+      if (ghPushQueued) {
+        ghPushQueued = false;
+        scheduleGitHubStatePush('queued');
+      }
+    });
+  }, 2500);
+}
+
+function publishChatRelayPair(userMsg, assistantMsg) {
+  if (!userMsg || !assistantMsg) return;
+  try {
+    const payloadStr = JSON.stringify({
+      type: 'chat_pair',
+      source: 'mac',
+      ts: Date.now(),
+      messages: [
+        { role: userMsg.role, content: String(userMsg.content || '').slice(0, 3500), ts: userMsg.ts },
+        { role: assistantMsg.role, content: String(assistantMsg.content || '').slice(0, 3500), ts: assistantMsg.ts }
+      ]
+    });
+    const req = httpsMod.request({
+      hostname: 'ntfy.sh',
+      path: '/' + CHAT_RELAY_TOPIC,
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      timeout: 8000
+    }, (res) => { res.resume(); });
+    req.on('error', () => {});
+    req.on('timeout', () => { req.destroy(); });
+    req.write(payloadStr);
+    req.end();
+  } catch {}
+}
+
+let lastRelayPollSec = Math.floor(Date.now() / 1000) - 3600;
+async function pollCloudChatRelay() {
+  try {
+    const resp = await fetch(`https://ntfy.sh/${CHAT_RELAY_TOPIC}/json?poll=1&since=${lastRelayPollSec}`);
+    if (!resp || !resp.ok) return;
+    const text = await resp.text();
+    const lines = text.trim().split('\n').filter(Boolean);
+    let added = 0;
+    const existingTs = new Set(convo.map(m => m.ts));
+    const existingTexts = new Set(convo.map(m => `${m.role}:${String(m.content || '').trim().slice(0, 100)}`));
+
+    for (const line of lines) {
+      try {
+        const outer = JSON.parse(line);
+        if (outer.time && outer.time >= lastRelayPollSec) {
+          lastRelayPollSec = outer.time + 1;
+        }
+        if (outer.event === 'message' && outer.message) {
+          const inner = JSON.parse(outer.message);
+          if (inner && Array.isArray(inner.messages)) {
+            for (const m of inner.messages) {
+              if (!m || !m.content) continue;
+              const tKey = `${m.role}:${String(m.content || '').trim().slice(0, 100)}`;
+              if ((m.ts && existingTs.has(m.ts)) || existingTexts.has(tKey)) continue;
+              convo.push({ role: m.role || 'user', content: m.content, ts: m.ts || Date.now() });
+              if (m.ts) existingTs.add(m.ts);
+              existingTexts.add(tKey);
+              added++;
+            }
+          }
+          if (inner && inner.activeBookmark && inner.activeBookmark.bookId) {
+            brain.activeBookmark = inner.activeBookmark;
+          }
+        }
+      } catch {}
+    }
+
+    if (added > 0) {
+      convo.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+      if (convo.length) brain.lastChatAt = convo[convo.length - 1].ts || Date.now();
+      saveConvo(activeConvoId, convo);
+      save(FILES.convo, convo);
+      backfillDailyChatsToDiary();
+      save(FILES.brain, brain);
+      scheduleGitHubStatePush('phone-ipad-relay');
+    }
+  } catch {}
+}
+setInterval(pollCloudChatRelay, 15000);
 
 async function publishTunnelBeacon(urlStr) {
-  if (!urlStr) return;
+  if (!urlStr || urlStr === lastPublishedBeaconUrl) return;
+  lastPublishedBeaconUrl = urlStr;
+  const beaconObj = {
+    tunnelUrl: urlStr,
+    lanUrl: `http://${getLanIp()}:${PORT}`,
+    updatedAt: Date.now()
+  };
+  try {
+    fs.writeFileSync(path.join(DATA_DIR, 'beacon.json'), JSON.stringify(beaconObj, null, 2));
+    fs.writeFileSync(path.join(PUBLIC_DIR, 'beacon.json'), JSON.stringify(beaconObj, null, 2));
+    if (fs.existsSync('/tmp/poseidon-gh/.git')) {
+      fs.writeFileSync('/tmp/poseidon-gh/beacon.json', JSON.stringify(beaconObj, null, 2));
+      execFile('sh', ['-c', 'git -C /tmp/poseidon-gh add beacon.json && git -C /tmp/poseidon-gh commit -m "Update live tunnel beacon" && git -C /tmp/poseidon-gh push origin main'], { timeout: 20000 }, () => {});
+    }
+  } catch {}
   return new Promise((resolve) => {
     try {
       const req = httpsMod.request({
@@ -2231,15 +2340,13 @@ function stopCloudflareTunnel() {
   tunnelStatus = 'stopped';
 }
 
-// Watchdog: every 2 minutes confirm the worldwide link still answers; rebuild it if not (after Mac sleep or network change) and refresh cloud beacon.
+// Watchdog: every 2 minutes confirm the worldwide link still answers; rebuild it if not (after Mac sleep or network change).
 setInterval(async () => {
   if (tunnelStarting || tunnelStatus === 'stopped') return;
   const alive = await probeTunnel(tunnelUrl);
   tunnelLastCheck = { at: Date.now(), ok: alive };
   if (!alive) {
     startCloudflareTunnel(true).catch(() => {});
-  } else if (tunnelUrl) {
-    publishTunnelBeacon(tunnelUrl).catch(() => {});
   }
 }, 120000);
 
@@ -2254,7 +2361,7 @@ try {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, ngrok-skip-browser-warning, X-Requested-With, Accept, Origin'
 };
 
 function send(res, code, obj) {
@@ -2328,6 +2435,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' && url.pathname === '/api/mobile/sync') {
         const b = await body(req).catch(() => ({}));
         let updatedConvo = false;
+        let updatedBrain = false;
         // Sync any dreams, rants, bookmarks, or messages created on the phone while Mac was off
         if (b?.activeBookmark && b.activeBookmark.bookId) {
           brain.activeBookmark = b.activeBookmark;
@@ -2349,6 +2457,7 @@ const server = http.createServer(async (req, res) => {
             if (dr && dr.summary && !existingIds.has(String(dr.id))) {
               brain.dreams.push(dr);
               existingIds.add(String(dr.id));
+              updatedBrain = true;
             }
           }
         }
@@ -2363,6 +2472,7 @@ const server = http.createServer(async (req, res) => {
             if (rt && rt.text && !existingRantIds.has(String(rt.id))) {
               brain.rants.push(rt);
               existingRantIds.add(String(rt.id));
+              updatedBrain = true;
             }
           }
         }
@@ -2372,11 +2482,14 @@ const server = http.createServer(async (req, res) => {
           ...(Array.isArray(b?.messages) ? b.messages : [])
         ];
         let addedMessages = 0;
+        const staleStubTs = new Set([1793138983453, 1793138985869, 1793138998970]);
         if (incomingMessages.length) {
           const existingTs = new Set(convo.map(m => m.ts));
           const existingTexts = new Set(convo.map(m => `${m.role}:${String(m.content || '').trim().slice(0, 100)}`));
           for (const m of incomingMessages) {
             if (!m || !m.content) continue;
+            if (m.ts && staleStubTs.has(Number(m.ts))) continue;
+            if (String(m.content).includes('Mac is currently asleep/offline and direct key was not reached')) continue;
             const textKey = `${m.role}:${String(m.content || '').trim().slice(0, 100)}`;
             if ((m.ts && existingTs.has(m.ts)) || existingTexts.has(textKey)) continue;
             convo.push(m);
@@ -2387,12 +2500,17 @@ const server = http.createServer(async (req, res) => {
           }
           if (updatedConvo) {
             convo.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+            if (convo.length) brain.lastChatAt = convo[convo.length - 1].ts || Date.now();
             saveConvo(activeConvoId, convo);
             save(FILES.convo, convo);
+            backfillDailyChatsToDiary();
             updateMonthlyTranscripts().catch(() => {});
           }
         }
         save(FILES.brain, brain);
+        if (updatedConvo || updatedBrain) {
+          scheduleGitHubStatePush('device-sync');
+        }
         return send(res, 200, { ok: true, syncedCount: addedMessages, totalCount: convo.length, brain: publicBrain(), convo });
       }
       if (req.method === 'POST' && url.pathname === '/api/cloud/sync') {
@@ -2465,10 +2583,12 @@ const server = http.createServer(async (req, res) => {
                   localC.messages.sort((a, b) => (a.ts || 0) - (b.ts || 0));
                   save(cFile, localC);
                   if (activeConvoId === c.id) convo = localC.messages;
+                  updated = true;
                 }
               }
             } else if (Array.isArray(c.messages)) {
               save(cFile, { id: c.id, title: c.title || 'Chat', createdAt: c.createdAt || Date.now(), messages: c.messages });
+              updated = true;
             }
           }
         }
@@ -2487,8 +2607,11 @@ const server = http.createServer(async (req, res) => {
           if (activeUpdated) {
             convo.sort((a, b) => (a.ts || 0) - (b.ts || 0));
             saveConvo(activeConvoId, convo);
+            updated = true;
           }
         }
+
+        if (updated) scheduleGitHubStatePush('cloud-sync');
 
         return send(res, 200, {
           ok: true,

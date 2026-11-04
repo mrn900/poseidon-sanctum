@@ -57,8 +57,13 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v19';");
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v21';");
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
+
+// 5b. Copy beacon.json if present
+if (fs.existsSync(path.join(srcDir, 'beacon.json'))) {
+  fs.copyFileSync(path.join(srcDir, 'beacon.json'), path.join(dstDir, 'beacon.json'));
+}
 
 // 6. Clean data_state.json from live server or file (directKey and apiKey stripped for secret scanner)
 let stateObj = null;
