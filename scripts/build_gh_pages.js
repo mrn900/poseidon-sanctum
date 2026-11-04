@@ -23,26 +23,33 @@ for (const f of filesToCopy) {
 // 2. Prepare .nojekyll
 fs.writeFileSync(path.join(dstDir, '.nojekyll'), '');
 
-// 3. Prepare manifest.json with relative links
+// 3. Prepare manifest.json with explicit /poseidon/ links and cache-busting so iOS never shows 'G'
+const vStamp = Date.now();
 const manifest = JSON.parse(fs.readFileSync(path.join(srcDir, 'manifest.json'), 'utf8'));
-manifest.id = './';
-manifest.start_url = './';
-manifest.scope = './';
+manifest.id = '/poseidon/';
+manifest.start_url = '/poseidon/';
+manifest.scope = '/poseidon/';
 manifest.name = 'Poseidon';
 manifest.short_name = 'Poseidon';
-manifest.icons = (manifest.icons || []).map(ic => ({
-  ...ic,
-  src: ic.src.startsWith('/') ? '.' + ic.src : ic.src
-}));
+manifest.icons = (manifest.icons || []).map(ic => {
+  const cleanName = ic.src.replace(/^(\.\/|\/)/, '').split('?')[0];
+  return {
+    ...ic,
+    src: `/poseidon/${cleanName}?v=${vStamp}`
+  };
+});
 fs.writeFileSync(path.join(dstDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
-// 4. Prepare index.html with relative paths and cache-busting
-const vStamp = Date.now();
+// 4. Prepare index.html with explicit /poseidon/ icon paths and cache-busting
 let indexHtml = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
 indexHtml = indexHtml
   .replace(/href="(\.|\/)?\/style\.css[^"]*"/g, `href="./style.css?v=${vStamp}"`)
   .replace(/href="(\.|\/)?\/theme\.css[^"]*"/g, `href="./theme.css?v=${vStamp}"`)
-  .replace(/href="\/(manifest\.json|favicon\.ico|favicon\.png|icon-192\.png|apple-touch-icon[^"]*)"/g, 'href="./$1"')
+  .replace(/href="(\.\/|\/)?(manifest\.json|favicon\.ico|favicon\.png|icon-192\.png|icon-512\.png|apple-touch-icon[^"]*)"/g, (_, _p, fname) => {
+    const clean = fname.split('?')[0];
+    return `href="/poseidon/${clean}?v=${vStamp}"`;
+  })
+  .replace(/content="https:\/\/mrn900\.github\.io\/poseidon\/apple-touch-icon\.png[^"]*"/g, `content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=${vStamp}"`)
   .replace(/src="(\.|\/)?\/app\.js[^"]*"/g, `src="./app.js?v=${vStamp}"`)
   .replace(/src="\/(icon-192\.png|icon-512\.png|apple-touch-icon[^"]*)"/g, 'src="./$1"');
 fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
@@ -50,23 +57,7 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v18';")
-  .replace(/const STATIC_ASSETS = \[[\s\S]*?\];/, `const STATIC_ASSETS = [
-  './',
-  './index.html',
-  './style.css',
-  './theme.css',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png',
-  './apple-touch-icon-precomposed.png',
-  './favicon.png',
-  './favicon.ico',
-  './app.js',
-  './manifest.json',
-  './icon.svg',
-  './data_state.json'
-];`);
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v19';");
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 
 // 6. Clean data_state.json from live server or file (directKey and apiKey stripped for secret scanner)
