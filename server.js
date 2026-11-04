@@ -2221,7 +2221,7 @@ function scheduleGitHubStatePush(reason = 'sync') {
         scheduleGitHubStatePush('queued');
       }
     });
-  }, 2500);
+  }, 1200);
 }
 
 function publishChatRelayPair(userMsg, assistantMsg) {
@@ -2232,8 +2232,8 @@ function publishChatRelayPair(userMsg, assistantMsg) {
       source: 'mac',
       ts: Date.now(),
       messages: [
-        { role: userMsg.role, content: String(userMsg.content || '').slice(0, 3500), ts: userMsg.ts },
-        { role: assistantMsg.role, content: String(assistantMsg.content || '').slice(0, 3500), ts: assistantMsg.ts }
+        { role: userMsg.role, content: String(userMsg.content || '').slice(0, 1400), ts: userMsg.ts },
+        { role: assistantMsg.role, content: String(assistantMsg.content || '').slice(0, 1800), ts: assistantMsg.ts }
       ]
     });
     const req = httpsMod.request({
@@ -2267,8 +2267,16 @@ async function pollCloudChatRelay() {
         if (outer.time && outer.time >= lastRelayPollSec) {
           lastRelayPollSec = outer.time + 1;
         }
-        if (outer.event === 'message' && outer.message) {
-          const inner = JSON.parse(outer.message);
+        if (outer.event === 'message') {
+          let inner = null;
+          if (outer.attachment && outer.attachment.url) {
+            try {
+              const attRes = await fetch(outer.attachment.url);
+              if (attRes && attRes.ok) inner = await attRes.json();
+            } catch {}
+          } else if (outer.message && outer.message.trim().startsWith('{')) {
+            inner = JSON.parse(outer.message);
+          }
           if (inner && Array.isArray(inner.messages)) {
             for (const m of inner.messages) {
               if (!m || !m.content) continue;
@@ -2281,7 +2289,7 @@ async function pollCloudChatRelay() {
             }
           }
           if (inner && inner.activeBookmark && inner.activeBookmark.bookId) {
-            brain.activeBookmark = inner.activeBookmark;
+            brain.activeBookmark = Object.assign({}, brain.activeBookmark || {}, inner.activeBookmark);
           }
         }
       } catch {}
@@ -2298,7 +2306,7 @@ async function pollCloudChatRelay() {
     }
   } catch {}
 }
-setInterval(pollCloudChatRelay, 15000);
+setInterval(pollCloudChatRelay, 8000);
 
 async function publishTunnelBeacon(urlStr) {
   if (!urlStr || urlStr === lastPublishedBeaconUrl) return;
