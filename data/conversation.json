@@ -1382,6 +1382,12 @@
   },
   {
     "role": "user",
+    "content": "Hey friend",
+    "ts": 1793819288358,
+    "images": []
+  },
+  {
+    "role": "user",
     "content": "Quick test: do you hear me?",
     "ts": 1793820162472
   },
