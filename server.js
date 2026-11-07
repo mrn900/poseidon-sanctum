@@ -1202,8 +1202,115 @@ function buildGeminiPayload(mName, system, messages, maxTokens, json = false) {
   return payload;
 }
 
+// ---------------------------------------------------------------- model ladder
+// Chat and deep readings: strongest free Gemini model first, then step down.
+const GEMINI_CHAT_LADDER = [
+  'gemini-4-argon',
+  'gemini-3.1-pro-preview',
+  'gemini-pro-latest',
+  'gemini-3.8-flash',
+  'gemini-3.7-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-flash-latest',
+  'gemini-3-flash-preview',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemma-4-31b-it'
+];
+// Background memory work: fast lite models first so the premium daily quota is saved for Henri.
+const GEMINI_BACKGROUND_LADDER = [
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemma-4-31b-it'
+];
+const modelCooldownUntil = new Map();
+
+function coolDownModel(mName, status, message = '') {
+  const msg = String(message || '');
+  let ms = 0;
+  if (status === 404) ms = 24 * 3600 * 1000;
+  else if (status === 429) ms = /per ?day|PerDay|daily/i.test(msg) ? 3 * 3600 * 1000 : 10 * 60 * 1000;
+  else if (status === 503 || status === 500 || /high demand/i.test(msg)) ms = 90 * 1000;
+  else if (status === 'timeout') ms = 5 * 60 * 1000;
+  if (ms) {
+    modelCooldownUntil.set(mName, Date.now() + ms);
+    console.log(`[ladder] ${mName} resting ${Math.round(ms / 60000)} min (${status})`);
+  }
+}
+
+function modelLadder(tier, msgs, selectedModel) {
+  const base = tier === 'background' ? GEMINI_BACKGROUND_LADDER : GEMINI_CHAT_LADDER;
+  const all = [...base, selectedModel].filter((v, i, a) =>
+    v && a.indexOf(v) === i && !(hasImages(msgs) && v.startsWith('gemma-')));
+  const now = Date.now();
+  const ready = all.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
+  return ready.length ? ready : all;
+}
+
+// Backup free providers, used only when every Gemini model is exhausted.
+// Each one activates as soon as its key is saved in data/settings.json.
+const FREE_FALLBACK_PROVIDERS = [
+  { name: 'groq', keyField: 'groqKey', url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'] },
+  { name: 'cerebras', keyField: 'cerebrasKey', url: 'https://api.cerebras.ai/v1/chat/completions', models: ['gpt-oss-120b', 'llama-3.3-70b'] },
+  { name: 'openrouter', keyField: 'openrouterKey', url: 'https://openrouter.ai/api/v1/chat/completions', models: ['openrouter/free'] },
+  { name: 'mistral', keyField: 'mistralKey', url: 'https://api.mistral.ai/v1/chat/completions', models: ['mistral-large-latest', 'mistral-small-latest'] }
+];
+
+async function llmFreeFallback({ system, messages, json = false, maxTokens = 2048 }) {
+  const textMsgs = (messages || [])
+    .filter(m => m && m.content && String(m.content).trim())
+    .slice(-16)
+    .map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
+  if (!textMsgs.length) return '';
+  for (const p of FREE_FALLBACK_PROVIDERS) {
+    const key = settings[p.keyField];
+    if (!key) continue;
+    for (const model of p.models) {
+      const tag = `${p.name}:${model}`;
+      if ((modelCooldownUntil.get(tag) || 0) > Date.now()) continue;
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 60000);
+      try {
+        const resp = await fetch(p.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          body: JSON.stringify({
+            model,
+            max_tokens: Math.min(maxTokens, 4000),
+            temperature: json ? 0.3 : 0.85,
+            messages: [{ role: 'system', content: system }, ...textMsgs],
+            ...(json ? { response_format: { type: 'json_object' } } : {})
+          }),
+          signal: ctrl.signal
+        });
+        const d = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          coolDownModel(tag, resp.status, d?.error?.message);
+          continue;
+        }
+        const text = d.choices?.[0]?.message?.content || '';
+        if (text.trim()) {
+          console.log(`[ladder] answered by backup ${tag}`);
+          return text;
+        }
+      } catch (e) {
+        coolDownModel(tag, 'timeout', e.message);
+      } finally {
+        clearTimeout(tid);
+      }
+    }
+  }
+  return '';
+}
+
 // ---------------------------------------------------------------- LLM
-async function llm({ system, messages, json = false, maxTokens = 2048 }) {
+async function llm({ system, messages, json = false, maxTokens = 2048, tier = 'background' }) {
   const provider = settings.provider;
   const model = settings.model || DEFAULT_MODELS[provider];
   const key = settings.apiKey;
@@ -1211,41 +1318,41 @@ async function llm({ system, messages, json = false, maxTokens = 2048 }) {
 
   let res, data;
   if (provider === 'gemini') {
-    let activeModel = model;
     const callGemini = async (mName) => {
       const payload = buildGeminiPayload(mName, system, messages, maxTokens, json);
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(key)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const d = await resp.json();
-      return { ok: resp.ok, status: resp.status, data: d };
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 75000);
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal
+        });
+        const d = await resp.json().catch(() => ({}));
+        return { ok: resp.ok, status: resp.status, data: d };
+      } catch (e) {
+        return { ok: false, status: 'timeout', data: { error: { message: e.message } } };
+      } finally {
+        clearTimeout(tid);
+      }
     };
 
-    const candidateModels = [
-      'gemini-flash-lite-latest',
-      'gemini-3.5-flash-lite',
-      'gemini-3-flash-preview',
-      activeModel,
-      'gemma-4-31b-it'
-    ].filter((v, i, a) => v && a.indexOf(v) === i && !(hasImages(messages) && v.startsWith('gemma-')));
+    const candidateModels = modelLadder(tier, messages, model);
     let outcome = null;
     for (const cand of candidateModels) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        outcome = await callGemini(cand);
-        if (outcome.ok) break;
-        if (outcome.data?.error?.message?.includes('high demand') || outcome.status === 503) {
-          await new Promise(r => setTimeout(r, 600));
-        } else {
-          break;
-        }
+      outcome = await callGemini(cand);
+      if (outcome.ok) {
+        const parts = outcome.data.candidates?.[0]?.content?.parts || [];
+        const textParts = parts.filter(p => !p.thought);
+        const text = (textParts.length ? textParts : parts).map(p => p.text || '').join('');
+        if (text.trim()) return text;
+        continue;
       }
-      if (outcome?.ok) break;
+      coolDownModel(cand, outcome.status, outcome.data?.error?.message);
     }
-    if (!outcome || !outcome.ok) throw new Error(outcome?.data?.error?.message || 'Gemini service error');
-    const parts = outcome.data.candidates?.[0]?.content?.parts || [];
-    const textParts = parts.filter(p => !p.thought);
-    return (textParts.length ? textParts : parts).map(p => p.text || '').join('');
+    const fallback = await llmFreeFallback({ system, messages, json, maxTokens });
+    if (fallback) return fallback;
+    throw new Error(outcome?.data?.error?.message || 'Gemini service error');
   }
   if (provider === 'openai') {
     res = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -1785,7 +1892,7 @@ ${brainDigest()}
 
 === RECENT CONVERSATION ===
 ${recent}`;
-  const text = await llm({ system, json: true, maxTokens: 4000, messages: [{ role: 'user', content: 'Lay out the pieces and show me how the puzzle fits. Return the JSON.' }] });
+  const text = await llm({ system, json: true, tier: 'chat', maxTokens: 4000, messages: [{ role: 'user', content: 'Lay out the pieces and show me how the puzzle fits. Return the JSON.' }] });
   const j = parseJSON(text);
   if (!j) throw new Error('Reflection could not be read. Try again.');
   if (j.portrait) brain.portrait = j.portrait;
@@ -1869,7 +1976,7 @@ Return strict JSON:
   "message": "A direct, powerful decree from Poseidon speaking as his Teacher, Mentor, and Therapist, with ZERO em dashes."
 }`;
 
-  const text = await llm({ system, json: true, maxTokens: 3500, messages: [{ role: 'user', content: 'Reveal the Steins;Gate divergence outcomes, anomalies, and tactical protocols now.' }] });
+  const text = await llm({ system, json: true, tier: 'chat', maxTokens: 3500, messages: [{ role: 'user', content: 'Reveal the Steins;Gate divergence outcomes, anomalies, and tactical protocols now.' }] });
   const cleanText = text.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
   const j = parseJSON(cleanText);
   if (!j) throw new Error('Foresight calculation failed.');
@@ -1927,7 +2034,7 @@ async function chat(message, images = []) {
   const datedUserMessage = `[Current Date & Time: ${formatDateTimeServer(nowTs)}]\n${message}`;
   history.push({ role: 'user', content: datedUserMessage, images });
 
-  let reply = await llm({ system, messages: history, maxTokens: 2500 });
+  let reply = await llm({ system, messages: history, maxTokens: 2500, tier: 'chat' });
   reply = reply.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
   const assistantEntry = { role: 'assistant', content: reply, ts: Date.now() };
   convo.push(userEntry, assistantEntry);
@@ -1964,25 +2071,34 @@ async function chatStream(message, res, images = []) {
   let fullReply = '';
 
   if (provider === 'gemini' && key) {
-    const candidateModels = [
-      'gemini-flash-lite-latest',
-      'gemini-3.5-flash-lite',
-      'gemini-3-flash-preview',
-      activeModel,
-      'gemma-4-31b-it'
-    ].filter((v, i, a) => v && a.indexOf(v) === i && !(hasImages(history) && v.startsWith('gemma-')));
+    const candidateModels = modelLadder('chat', history, activeModel);
     let streamSuccess = false;
 
     for (const cand of candidateModels) {
+      const ctrl = new AbortController();
+      let idleTimer = null;
+      const armIdle = (ms) => {
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => ctrl.abort(), ms);
+      };
       try {
         const payload = buildGeminiPayload(cand, system, history, 2500, false);
+        armIdle(50000);
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cand}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: ctrl.signal
         });
 
-        if (!resp.ok) continue;
+        if (!resp.ok) {
+          const errBody = await resp.json().catch(() => ({}));
+          const errObj = Array.isArray(errBody) ? errBody[0]?.error : errBody?.error;
+          coolDownModel(cand, resp.status, errObj?.message);
+          clearTimeout(idleTimer);
+          continue;
+        }
+        console.log(`[ladder] streaming with ${cand}`);
 
         const reader = resp.body.getReader();
         const decoder = new TextDecoder();
@@ -1995,6 +2111,7 @@ async function chatStream(message, res, images = []) {
           }
           const { value, done } = await reader.read();
           if (done) break;
+          armIdle(45000);
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop();
@@ -2019,18 +2136,26 @@ async function chatStream(message, res, images = []) {
             }
           }
         }
+        clearTimeout(idleTimer);
         if (fullReply) {
           streamSuccess = true;
           break;
         }
       } catch (err) {
+        clearTimeout(idleTimer);
         console.error(`Stream error on ${cand}:`, err.message);
+        if (fullReply && fullReply.trim()) {
+          streamSuccess = true;
+          break;
+        }
+        coolDownModel(cand, 'timeout', err.message);
       }
     }
 
     if (!streamSuccess && (!fullReply || !fullReply.trim())) {
       try {
-        fullReply = await llm({ system, messages: history, maxTokens: 2500 });
+        fullReply = await llmFreeFallback({ system, messages: history, maxTokens: 2500 });
+        if (!fullReply) fullReply = await llm({ system, messages: history, maxTokens: 2500, tier: 'background' });
         if (fullReply) {
           fullReply = fullReply.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
           res.write(`data: ${JSON.stringify({ text: fullReply })}\n\n`);
@@ -3529,7 +3654,7 @@ Return strict JSON:
   "symbols": ["3-6 lowercase symbols e.g. bus, mansion, deception, food"],
   "emotions": ["1-3 emotions e.g. detached, alert, hungry"]
 }`;
-        const raw = await llm({ system: sys, json: true, maxTokens: 1200, messages: [{ role: 'user', content: 'Give me your spiritual reading of this dream now.' }] });
+        const raw = await llm({ system: sys, json: true, tier: 'chat', maxTokens: 1200, messages: [{ role: 'user', content: 'Give me your spiritual reading of this dream now.' }] });
         const j = parseJSON(raw);
         if (j) {
           if (j.interpretation) dr.interpretation = j.interpretation.replace(/[\u2014\u2013]/g, ', ');
