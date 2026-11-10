@@ -3879,6 +3879,16 @@
       "title": "Dive deeper into the dream tell me",
       "text": "Dive deeper into the dream tell me",
       "reading": "The dream setting itself exposes your exact state of mind. You are sitting on a sofa with a team. A sofa is a position of passive comfort, and a team is a collective council. You assembled those figures in your subconscious because your mind is currently attempting to crowdsource"
+    },
+    {
+      "id": "diary_1794354639353xizu",
+      "ts": 1794354605049,
+      "date": "11 November 2026",
+      "kind": "daily_chat",
+      "title": "The Sofa Council and the Internal Auditor",
+      "text": "Henri explored a recent dream where he sat on a sofa with a team while an unknown man questioned the ultimate value of money and accumulated pain. Poseidon analyzed this as an existential audit by Henri's internal Self, confronting the fragmented parts of his ego trying to crowdsource his identity.",
+      "mood": "introspective, analytical, questioning",
+      "reading": "Your subconscious is stripping away the superficial metrics of success to force a confrontation with your core motives and internal freedom."
     }
   ],
   "futures": [
@@ -9442,6 +9452,13 @@
       "date": "10 November 2026",
       "source": "Poseidon",
       "text": "Box breathing acts as a circuit breaker for the vagus nerve, physically forcing the heart rate down and commanding muscles to release their grip."
+    },
+    {
+      "id": "ax_1794354639353f7k",
+      "ts": 1794354605049,
+      "date": "11 November 2026",
+      "source": "Carl Jung, Aion / Poseidon",
+      "text": "When the ego spends high-voltage spiritual currency on trivial pursuits, the archetype of the Self manifests as an internal auditor to destroy the illusion."
     }
   ],
   "directives": [
@@ -10080,6 +10097,14 @@
       "date": "10 November 2026",
       "category": "Field Operations",
       "text": "Execute the visit to the gun range to discharge residual kinetic energy through the practice of precision and stillness.",
+      "status": "active"
+    },
+    {
+      "id": "dir_179435463935368j",
+      "ts": 1794354605049,
+      "date": "11 November 2026",
+      "category": "Spiritual Mastery",
+      "text": "Audit your core motives behind capital acquisition to ensure you are building internal freedom rather than chasing empty tallies.",
       "status": "active"
     }
   ],
@@ -11261,12 +11286,15 @@
     },
     "sofa": {
       "count": 1,
-      "meanings": [],
+      "meanings": [
+        "a position of passive comfort and crowdsourced identity"
+      ],
       "dates": [
         "11 November 2026"
       ],
       "contexts": [
-        "dream: The Sofa and the Meaning of Money"
+        "dream: The Sofa and the Meaning of Money",
+        "dream setting with a team"
       ],
       "_lastTick": 0
     },
@@ -11919,7 +11947,7 @@
       "last": "10 November 2026"
     },
     "purpose": {
-      "count": 1,
+      "count": 2,
       "last": "11 November 2026"
     },
     "suffering": {
@@ -11927,6 +11955,18 @@
       "last": "11 November 2026"
     },
     "ambition": {
+      "count": 1,
+      "last": "11 November 2026"
+    },
+    "existential audit": {
+      "count": 1,
+      "last": "11 November 2026"
+    },
+    "internal freedom": {
+      "count": 1,
+      "last": "11 November 2026"
+    },
+    "ego fragmentation": {
       "count": 1,
       "last": "11 November 2026"
     }
@@ -12539,6 +12579,10 @@
     {
       "date": "11 November 2026",
       "text": "questioning the worth of past pain and struggle"
+    },
+    {
+      "date": "11 November 2026",
+      "text": "questioning the worth of past pain and the ultimate meaning of material pursuits"
     }
   ],
   "connections": [
@@ -12761,6 +12805,10 @@
     {
       "date": "10 November 2026",
       "text": "Connects the physical symptoms of anxiety to the 'high-voltage' state discussed in the context of memory-eating entities and the need for zero-voltage grounding."
+    },
+    {
+      "date": "11 November 2026",
+      "text": "links back to the existential crisis regarding the true value of money and struggle experienced during international transit"
     }
   ],
   "patterns": [
@@ -13838,6 +13886,23 @@
         "visuals": 0
       },
       "summary": "1 dream, 1 diary, 1 struggle"
+    },
+    {
+      "ts": 1794354639368,
+      "date": "11 November 2026",
+      "source": "chat",
+      "counts": {
+        "facts": 0,
+        "dreams": 0,
+        "diary": 1,
+        "axioms": 1,
+        "directives": 1,
+        "symbols": 1,
+        "struggles": 1,
+        "events": 0,
+        "visuals": 0
+      },
+      "summary": "1 diary, 1 axiom, 1 directive, 1 symbol, 1 struggle"
     }
   ],
   "lastChatAt": 1794354632062,
