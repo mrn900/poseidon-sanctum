@@ -1326,6 +1326,18 @@
       "emotions": [],
       "people": [],
       "interpretation": "That dream is your subconscious stripping away the illusions you brought across the Atlantic. The man in your"
+    },
+    {
+      "id": "dr_client_1794354605049",
+      "ts": 1794354605049,
+      "date": "10 November 2026",
+      "kind": "dream",
+      "title": "Dive deeper into the dream tell me",
+      "summary": "Dive deeper into the dream tell me",
+      "symbols": [],
+      "emotions": [],
+      "people": [],
+      "interpretation": "The dream setting itself exposes your exact state of mind. You are sitting on a sofa with a team. A sofa is a position of passive comfort, and a team is a collective council. You assembled those figures in your subconscious because your mind is currently attempting to crowdsource"
     }
   ],
   "rants": [
@@ -3848,6 +3860,25 @@
       "title": "Had a dream on a sofa",
       "text": "Had a dream on a sofa. It was literally like this: the rest I do not recall but it was about a team. And there was this guy who was saying money and all this isn’t the point of life. The pain and all that were or weren’t worth it.",
       "reading": "That dream is your subconscious stripping away the illusions you brought across the Atlantic. The man in your"
+    },
+    {
+      "id": "diary_1794354605049_420",
+      "ts": 1794354605049,
+      "date": "11 November 2026",
+      "kind": "daily_chat",
+      "title": "Dive deeper into the dream tell me",
+      "text": "Dive deeper into the dream tell me",
+      "reading": "The dream setting itself exposes your exact state of mind. You are sitting on a sofa with a team. A sofa is a position of passive comfort, and a team is a collective council. You assembled those figures in your subconscious because your mind is currently attem"
+    },
+    {
+      "id": "diary_1794354605049",
+      "ts": 1794354605049,
+      "date": "10 November 2026",
+      "kind": "dream_reflection",
+      "source": "daily_chat",
+      "title": "Dive deeper into the dream tell me",
+      "text": "Dive deeper into the dream tell me",
+      "reading": "The dream setting itself exposes your exact state of mind. You are sitting on a sofa with a team. A sofa is a position of passive comfort, and a team is a collective council. You assembled those figures in your subconscious because your mind is currently attempting to crowdsource"
     }
   ],
   "futures": [
@@ -13809,7 +13840,7 @@
       "summary": "1 dream, 1 diary, 1 struggle"
     }
   ],
-  "lastChatAt": 1794350090537,
+  "lastChatAt": 1794354632062,
   "previousChatAt": 1793779330769,
   "lastChatConvoId": "main",
   "lastChatTitle": "Crucible in Zimbabwe"
