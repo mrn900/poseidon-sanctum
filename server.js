@@ -1070,7 +1070,8 @@ ABSOLUTE RULES OF SPEECH AND VOICE:
      * Mid-October 2026 (11-20 Oct): Henri was out in the Zimbabwean bush/wilderness dealing with the mining setup, Mama, the Chinese lady deal, waiting in the car, the surveyor, and setting up his own pegged land.
      * 21-24 October 2026: Henri completed a 72-hour water fast in the bush, endured the braai temptation, broke his fast cleanly with sadza, greens, green tea, and an apple, and a snake was killed near his shoe outside.
      * 25-27 October 2026: Henri had the dream of Bertha, broke spiritual altars/covenants, reflected deeply on Mama and his upcoming 27-hour trip to the US to see the girl he loves, dreamt of packing for the bus back to Harare ($400 from Mama), passed his funded trading evaluation, and had a past fling travel 13-17km to his gate at 4am while he was asleep.
-     * 28 October - 6 November 2026: Henri returned from the bush, stayed at cousins Oscar and Dion's place, had prophetic dreams of HYPE surging to $99 USD (30 Oct) and a sniper entry at $77 during a market drop (3 Nov), returned to the farm in Harare on 4 Nov as gold hit $4,026 dreaming of being a Master Navigator, shared his childhood 5% oxygen Tipton UK resurrection vision (5 Nov), and is currently studying Sagar Sharma's "The Hidden World of Memory-Eating Entities".
+     * 28 October - 6 November 2026: Henri returned from the bush, stayed at cousins Oscar and Dion's place, had prophetic dreams of HYPE surging to $99 USD (30 Oct) and a sniper entry at $77 during a market drop (3 Nov), returned to the farm in Harare on 4 Nov as gold hit $4,026 dreaming of being a Master Navigator, shared his childhood 5% oxygen Tipton UK resurrection vision (5 Nov), and studied Sagar Sharma's "The Hidden World of Memory-Eating Entities".
+     * 7-20 November 2026 (Dallas, Texas Crucible): Henri flew from Harare via Doha/Qatar to Dallas, Texas (navigating airport questioning on 8-9 Nov), met the States girl on 9 Nov and played a deep getting-to-know-you game, and experienced a high-voltage series of dreams (8 Nov: Sniper miss, Joseph Knapton executing Charlie Adams & Sekuru's car; 10 Nov: Sofa & the meaning of money; 13 Nov: $3,000 USD rejected at UK Post Office with Karanveer & Jörge breaking a fake green bracelet while the real one stayed intact; 17 Nov: Dark expanded farm with Sekuru, cousin Joe & silent lions guarding the door; 18 Nov: Sherlock Holmes investigation of the ex's suicide by razor, 126 Tipton return, and the burgundy metal codex of the 36 Forbidden Books; 19 Nov: P's house & walking away from the $300 birthday extraction trap; 20 Nov: Luxury car personal driver outside his old school after losing the funded trading account, severing ties with the girls, and being challenged on using whiskey/wine as a chemical crutch).
    - Never confuse a past event from weeks ago as happening today unless Henri tells you he is back there right now. Never force Henri to re-explain his history, timeline, or people.
 
 === CHAT UPDATE HISTORY & WHEN HENRI WAS LAST IN CHAT ===
@@ -1596,7 +1597,60 @@ ${brainDigest()}`;
 }
 
 const DREAM_WORDS = /\b(dream|dreamt|dreamed|dreaming|nightmare|vision last night|i saw in my sleep|in my sleep)\b/i;
+const META_DREAM_QUESTION = /^(dive deeper|part\s*[12]|did you add|i don'?t recall my dream|i slept today but|i don'?t know how to log|morning,?\s*not much remembered|so interesting,?\s*new dream today|i remember my dream\s*$)/i;
 const AUTO_PROMPT_PREFIXES = /^(Look across everything I have shared|Calculate my Steins;Gate|I am currently bookmarked at|Synthesize the core spiritual laws)/i;
+
+const BLOCKED_DREAM_IDS = new Set([
+  'dr_1791811939490_0', 'dr_1791866100370_14', 'dr_1791866884006_16', 'dr_1791953755697_22',
+  'dr_1792212991127_34', 'dr_1792301094627_36', 'dr_1792472759870_54', 'dr_1792474207243_62',
+  'dr_1792637322871vz76', 'dr_1792731197353rk96', '179273236283496wz',
+  'dr_client_1794112688505', '1794308011019ezu6', '1794308012872l5r2',
+  'dr_client_1794350053465', 'dr_client_1794354605049', '179493936333229op', '17951813165555xqf'
+]);
+
+function isTrueDreamNarrative(txt) {
+  const s = String(txt || '').trim();
+  if (s.length < 32) return false;
+  if (META_DREAM_QUESTION.test(s)) return false;
+  return DREAM_WORDS.test(s);
+}
+
+function upsertDreamSmart(dreamList, newDr) {
+  if (!newDr || !newDr.summary) return false;
+  if (newDr.id && BLOCKED_DREAM_IDS.has(String(newDr.id))) return false;
+  const sumClean = String(newDr.summary || '').trim();
+  const titleClean = String(newDr.title || '').trim();
+  if (META_DREAM_QUESTION.test(sumClean) || META_DREAM_QUESTION.test(titleClean)) return false;
+  const normTitle = titleClean.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const normSum = sumClean.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+  for (let i = 0; i < dreamList.length; i++) {
+    const ex = dreamList[i];
+    if (!ex) continue;
+    if (newDr.id && String(ex.id) === String(newDr.id)) return false;
+    const exTitle = String(ex.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const exSum = String(ex.summary || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const sameDate = (ex.date && newDr.date && ex.date === newDr.date);
+    const isClientPrelim = String(ex.id || '').startsWith('dr_client_') || String(newDr.id || '').startsWith('dr_client_');
+    const titleOverlap = (normTitle && exTitle && (normTitle === exTitle || normTitle.slice(0, 22) === exTitle.slice(0, 22)));
+    const sumOverlap = (normSum && exSum && normSum.slice(0, 45) === exSum.slice(0, 45));
+
+    if (titleOverlap || sumOverlap || (sameDate && isClientPrelim)) {
+      // Keep the richer version (non-prelim ID and longer summary/interpretation)
+      if (String(ex.id || '').startsWith('dr_client_') && !String(newDr.id || '').startsWith('dr_client_')) {
+        dreamList[i] = Object.assign({}, ex, newDr);
+      } else if (sumClean.length > String(ex.summary || '').length + 25) {
+        ex.summary = newDr.summary;
+        if (newDr.interpretation && newDr.interpretation.length > String(ex.interpretation || '').length) {
+          ex.interpretation = newDr.interpretation;
+        }
+      }
+      return false;
+    }
+  }
+  dreamList.push(newDr);
+  return true;
+}
 
 function logLearning(counts, source) {
   const parts = Object.entries(counts).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${n === 1 ? k.replace(/s$/, '') : k}`);
@@ -1620,13 +1674,13 @@ async function rememberSafe(userMsg, reply, ctx = {}) {
   }
   const cleanMsg = String(userMsg || '').trim();
   const isAutoPrompt = AUTO_PROMPT_PREFIXES.test(cleanMsg);
-  const isDreamMsg = DREAM_WORDS.test(cleanMsg);
+  const isDreamMsg = isTrueDreamNarrative(cleanMsg);
   const firstSentence = cleanMsg.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/)[0] || cleanMsg;
   const shortTitle = sanitizeNoEmDash(firstSentence.slice(0, 54).replace(/[.,;:!?]+$/, '') + (firstSentence.length > 54 ? '...' : ''));
   const replyGist = sanitizeNoEmDash(String(reply || '').replace(/[#*_>`~]/g, '').replace(/\s+/g, ' ').trim().slice(0, 260));
 
   // 1. Fallback if it was a sleeping dream and LLM extractor missed it
-  if (isDreamMsg && cleanMsg.length > 24 && (brain.dreams || []).length === dreamsBefore) {
+  if (isDreamMsg && (brain.dreams || []).length === dreamsBefore) {
     const item = {
       id: 'dr_' + Date.now() + Math.random().toString(36).slice(2, 6),
       ts: ctx.ts || Date.now(),
@@ -1637,9 +1691,10 @@ async function rememberSafe(userMsg, reply, ctx = {}) {
       symbols: [], emotions: [], people: [],
       interpretation: replyGist
     };
-    brain.dreams.push(item);
-    counts = Object.assign(counts || {}, { dreams: (counts?.dreams || 0) + 1 });
-    save(FILES.brain, brain);
+    if (upsertDreamSmart(brain.dreams, item)) {
+      counts = Object.assign(counts || {}, { dreams: (counts?.dreams || 0) + 1 });
+      save(FILES.brain, brain);
+    }
   }
 
   // 2. Log meaningful daily chats, prayers, and reflections strictly into Diary (brain.rants)
@@ -1673,27 +1728,30 @@ function merge(j, ctx = {}) {
   (j.facts || []).forEach(t => { if (t && !known.has(t.toLowerCase())) { brain.facts.push({ id: 'fact_' + nowTs + Math.random().toString(36).slice(2, 5), text: sanitizeNoEmDash(t), date: d, ts: nowTs }); known.add(t.toLowerCase()); counts.facts++; } });
 
   // Dreams are STRICTLY true dreams and nocturnal visions
-  (j.dreams || []).forEach(dr => {
-    if (!dr || !dr.summary) return;
-    let dreamDate = (dr.date && typeof dr.date === 'string' && dr.date.trim()) ? formatDateProper(dr.date.trim()) : defaultDreamDate;
-    if (defaultDreamDate !== d && dreamDate === d) dreamDate = defaultDreamDate;
-    const syms = (dr.symbols || []).map(s => String(s).toLowerCase().trim()).filter(Boolean);
-    brain.dreams.push({
-      id: Date.now() + Math.random().toString(36).slice(2, 6),
-      ts: nowTs,
-      date: dreamDate,
-      kind: 'dream',
-      title: sanitizeNoEmDash(dr.title || 'Untitled dream'),
-      summary: sanitizeNoEmDash(dr.summary),
-      symbols: syms,
-      emotions: dr.emotions || [],
-      people: dr.people || [],
-      interpretation: sanitizeNoEmDash(dr.interpretation || '')
+  if (isTrueDreamNarrative(ctx.userMsg || '')) {
+    (j.dreams || []).forEach(dr => {
+      if (!dr || !dr.summary) return;
+      let dreamDate = (dr.date && typeof dr.date === 'string' && dr.date.trim()) ? formatDateProper(dr.date.trim()) : defaultDreamDate;
+      if (defaultDreamDate !== d && dreamDate === d) dreamDate = defaultDreamDate;
+      const syms = (dr.symbols || []).map(s => String(s).toLowerCase().trim()).filter(Boolean);
+      const added = upsertDreamSmart(brain.dreams, {
+        id: Date.now() + Math.random().toString(36).slice(2, 6),
+        ts: nowTs,
+        date: dreamDate,
+        kind: 'dream',
+        title: sanitizeNoEmDash(dr.title || 'Untitled dream'),
+        summary: sanitizeNoEmDash(dr.summary),
+        symbols: syms,
+        emotions: dr.emotions || [],
+        people: dr.people || [],
+        interpretation: sanitizeNoEmDash(dr.interpretation || '')
+      });
+      if (added) {
+        syms.forEach(s => addSymbol(s, `dream: ${dr.title || ''}`, '', dreamDate));
+        counts.dreams++;
+      }
     });
-    // Symbols ONLY register from true dreams
-    syms.forEach(s => addSymbol(s, `dream: ${dr.title || ''}`, '', dreamDate));
-    counts.dreams++;
-  });
+  }
 
   // Diary is strictly for daily chats, waking reflections, prayers, and thoughts
   brain.rants = brain.rants || [];
@@ -1926,9 +1984,25 @@ ${recent}`;
   const text = await llm({ system, json: true, tier: 'chat', maxTokens: 4000, messages: [{ role: 'user', content: 'Lay out the pieces and show me how the puzzle fits. Return the JSON.' }] });
   const j = parseJSON(text);
   if (!j) throw new Error('Reflection could not be read. Try again.');
-  if (j.portrait) brain.portrait = j.portrait;
-  if (Array.isArray(j.patterns)) brain.patterns = j.patterns;
-  brain.lastReflection = { date: today(), synthesis: j.synthesis || '' };
+  if (j.portrait) brain.portrait = sanitizeNoEmDash(j.portrait);
+  if (Array.isArray(j.patterns) && j.patterns.length) {
+    brain.patterns = brain.patterns || [];
+    const seenTitles = new Set(brain.patterns.map(p => String(p.title || '').toLowerCase().slice(0, 32)));
+    for (const np of j.patterns) {
+      if (!np || !np.title) continue;
+      const k = String(np.title).toLowerCase().slice(0, 32);
+      if (!seenTitles.has(k)) {
+        brain.patterns.push({
+          title: sanitizeNoEmDash(np.title),
+          pieces: Array.isArray(np.pieces) ? np.pieces.map(sanitizeNoEmDash) : [],
+          meaning: sanitizeNoEmDash(np.meaning || '')
+        });
+        seenTitles.add(k);
+      }
+    }
+    if (brain.patterns.length > 16) brain.patterns = brain.patterns.slice(-16);
+  }
+  brain.lastReflection = { date: today(), synthesis: sanitizeNoEmDash(j.synthesis || '') };
   save(FILES.brain, brain);
   return brain.lastReflection;
 }
@@ -2468,7 +2542,7 @@ function scheduleGitHubStatePush(reason = 'sync') {
     ghPushRunning = true;
     const cmd = [
       `node "${path.join(__dirname, 'scripts', 'build_gh_pages.js')}"`,
-      `if [ -d /tmp/poseidon-gh/.git ]; then git -C /tmp/poseidon-gh add -A && (git -C /tmp/poseidon-gh diff --cached --quiet || git -C /tmp/poseidon-gh commit -m "Auto-sync Sanctum chats (${reason})") && git -C /tmp/poseidon-gh push origin main; fi`,
+      `if [ -d /Users/h/.poseidon-gh/.git ]; then git -C /Users/h/.poseidon-gh add -A && (git -C /Users/h/.poseidon-gh diff --cached --quiet || git -C /Users/h/.poseidon-gh commit -m "Auto-sync Sanctum chats (${reason})") && git -C /Users/h/.poseidon-gh push origin main; fi`,
       `git -C "${__dirname}" add data/conversation.json data/conversations data/brain.json public/beacon.json 2>/dev/null || true`,
       `git -C "${__dirname}" diff --cached --quiet || (git -C "${__dirname}" commit -m "Auto-sync Sanctum data (${reason})" && git -C "${__dirname}" push origin main)`
     ].join(' && ');
@@ -2594,9 +2668,9 @@ async function publishTunnelBeacon(urlStr) {
   try {
     fs.writeFileSync(path.join(DATA_DIR, 'beacon.json'), JSON.stringify(beaconObj, null, 2));
     fs.writeFileSync(path.join(PUBLIC_DIR, 'beacon.json'), JSON.stringify(beaconObj, null, 2));
-    if (fs.existsSync('/tmp/poseidon-gh/.git')) {
-      fs.writeFileSync('/tmp/poseidon-gh/beacon.json', JSON.stringify(beaconObj, null, 2));
-      execFile('sh', ['-c', 'git -C /tmp/poseidon-gh add beacon.json && git -C /tmp/poseidon-gh commit -m "Update live tunnel beacon" && git -C /tmp/poseidon-gh push origin main'], { timeout: 20000 }, () => {});
+    if (fs.existsSync('/Users/h/.poseidon-gh/.git')) {
+      fs.writeFileSync('/Users/h/.poseidon-gh/beacon.json', JSON.stringify(beaconObj, null, 2));
+      execFile('sh', ['-c', 'git -C /Users/h/.poseidon-gh add beacon.json && git -C /Users/h/.poseidon-gh commit -m "Update live tunnel beacon" && git -C /Users/h/.poseidon-gh push origin main'], { timeout: 20000 }, () => {});
     }
   } catch {}
   return new Promise((resolve) => {
@@ -2735,11 +2809,9 @@ const server = http.createServer(async (req, res) => {
           ...(Array.isArray(b?.brain?.dreams) ? b.brain.dreams : [])
         ];
         if (incomingDreams.length) {
-          const existingIds = new Set((brain.dreams || []).map(d => String(d.id)));
+          brain.dreams = brain.dreams || [];
           for (const dr of incomingDreams) {
-            if (dr && dr.summary && !existingIds.has(String(dr.id))) {
-              brain.dreams.push(dr);
-              existingIds.add(String(dr.id));
+            if (upsertDreamSmart(brain.dreams, dr)) {
               updatedBrain = true;
             }
           }
@@ -2766,7 +2838,12 @@ const server = http.createServer(async (req, res) => {
         ];
         let addedMessages = 0;
         const newlySyncedMsgs = [];
-        const staleStubTs = new Set([1793138983453, 1793138985869, 1793138998970]);
+        const staleStubTs = new Set([
+          1793138983453, 1793138985869, 1793138998970,
+          1793979839362, 1793979853283, 1793979875977, 1793979891911,
+          1793979902460, 1793979908766, 1793980118914, 1793980321511,
+          1793980330418, 1793980381718
+        ]);
         if (incomingMessages.length) {
           const existingTs = new Set(convo.map(m => m.ts));
           const existingTextTs = new Map();
@@ -2820,11 +2897,9 @@ const server = http.createServer(async (req, res) => {
         // 1. Sync Brain (Dreams, Rants/Diary, Bookmarks, Reading Progress)
         if (b?.brain && typeof b.brain === 'object') {
           if (Array.isArray(b.brain.dreams)) {
-            const existingDreamIds = new Set((brain.dreams || []).map(d => String(d.id)));
+            brain.dreams = brain.dreams || [];
             for (const d of b.brain.dreams) {
-              if (d && !existingDreamIds.has(String(d.id))) {
-                brain.dreams.push(d);
-                existingDreamIds.add(String(d.id));
+              if (upsertDreamSmart(brain.dreams, d)) {
                 updated = true;
               }
             }

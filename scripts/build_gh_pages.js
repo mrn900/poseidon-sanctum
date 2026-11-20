@@ -3,7 +3,7 @@ const path = require('path');
 const cp = require('child_process');
 
 const srcDir = '/Users/h/poseidon/public';
-const dstDir = '/tmp/poseidon-gh';
+const dstDir = '/Users/h/.poseidon-gh';
 
 // 1. Copy all images, css, and static assets
 const filesToCopy = [
@@ -57,7 +57,7 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v25';");
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v26';");
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 
 // 5b. Copy beacon.json if present
@@ -88,4 +88,4 @@ let appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
 appJs = appJs.replace(/navigator\.serviceWorker\.register\('\/sw\.js'\)/, "navigator.serviceWorker.register('./sw.js')");
 
 fs.writeFileSync(path.join(dstDir, 'app.js'), appJs);
-console.log('Prepared clean files in /tmp/poseidon-gh successfully.');
+console.log('Prepared clean files in /Users/h/.poseidon-gh successfully.');
