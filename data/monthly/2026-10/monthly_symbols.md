@@ -2,51 +2,17 @@
 
 **Sovereign:** Henri Joshua Nembaware (NEMBAZ)
 **Chapter:** The Crucible of the Sovereign Bone
-**Total Active Archetypes:** 93
+**Total Active Archetypes:** 100
 
 ================================================================================
 
-### WILDERNESS (Active in 3 visions)
+### WILDERNESS (Active in 2 visions)
 *Dates in Month:* 18 October 2026, 23 October 2026, 23 October 2026
-
---------------------------------------------------------------------------------
-
-### GYM (Active in 2 visions)
-*Dates in Month:* 23 October 2026, 23 October 2026
-
---------------------------------------------------------------------------------
-
-### SCIENCE TABLES (Active in 2 visions)
-*Dates in Month:* 23 October 2026, 23 October 2026
-
---------------------------------------------------------------------------------
-
-### HIDDEN CAMERAS (Active in 2 visions)
-*Dates in Month:* 23 October 2026, 23 October 2026
-
-**Esoteric Reading:** the persistent feeling of being watched or tested by matrix surveillance entities during isolation
-
---------------------------------------------------------------------------------
-
-### MAP (Active in 2 visions)
-*Dates in Month:* 23 October 2026, 23 October 2026
-
-**Esoteric Reading:** higher-level tactical awareness and sovereign omniscience over psychological and spiritual battlefields
 
 --------------------------------------------------------------------------------
 
 ### WOODS (Active in 2 visions)
 *Dates in Month:* 23 October 2026
-
---------------------------------------------------------------------------------
-
-### RING (Active in 2 visions)
-*Dates in Month:* 23 October 2026, 23 October 2026
-
---------------------------------------------------------------------------------
-
-### GIRL (Active in 2 visions)
-*Dates in Month:* 18 October 2026, 23 October 2026
 
 --------------------------------------------------------------------------------
 
@@ -92,6 +58,33 @@
 ### MONEY (Active in 2 visions)
 *Dates in Month:* 13 October 2026, 13 October 2026
 
+--------------------------------------------------------------------------------
+
+### HYPE COIN (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### NUMBER 99 (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### MARKET CHART (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### LUKE 22 (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### PSALM 63 (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### TRADES (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### BREASTFEEDING (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### TWO WOMEN (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### ENERGY TRANSFER (Active in 1 vision)
 --------------------------------------------------------------------------------
 
 ### BUS (Active in 1 vision)
@@ -143,8 +136,32 @@
 ### HOLY GROUND (Active in 1 vision)
 --------------------------------------------------------------------------------
 
+### GYM (Active in 1 vision)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### SCIENCE TABLES (Active in 1 vision)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+--------------------------------------------------------------------------------
+
 ### TENNIS (Active in 1 vision)
 *Dates in Month:* 23 October 2026
+
+--------------------------------------------------------------------------------
+
+### HIDDEN CAMERAS (Active in 1 vision)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+**Esoteric Reading:** the persistent feeling of being watched or tested by matrix surveillance entities during isolation
+
+--------------------------------------------------------------------------------
+
+### MAP (Active in 1 vision)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+**Esoteric Reading:** higher-level tactical awareness and sovereign omniscience over psychological and spiritual battlefields
 
 --------------------------------------------------------------------------------
 
@@ -153,18 +170,15 @@
 
 --------------------------------------------------------------------------------
 
+### RING (Active in 1 vision)
+*Dates in Month:* 23 October 2026, 23 October 2026
+
+--------------------------------------------------------------------------------
+
 ### GUN (Active in 1 vision)
 *Dates in Month:* 23 October 2026
 
---------------------------------------------------------------------------------
-
-### BALLS (Active in 1 vision)
-*Dates in Month:* 23 October 2026
-
---------------------------------------------------------------------------------
-
-### WEAPON (Active in 1 vision)
-*Dates in Month:* 23 October 2026
+**Esoteric Reading:** the subconscious desire to forcefully end a painful emotional attachment
 
 --------------------------------------------------------------------------------
 
@@ -204,6 +218,11 @@
 
 ### DARK AISLE (Active in 1 vision)
 *Dates in Month:* 20 October 2026
+
+--------------------------------------------------------------------------------
+
+### GIRL (Active in 1 vision)
+*Dates in Month:* 18 October 2026, 23 October 2026
 
 --------------------------------------------------------------------------------
 

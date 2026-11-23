@@ -2,34 +2,31 @@
 
 **Sovereign:** Henri Joshua Nembaware (NEMBAZ)
 **Chapter:** The Navigator's Cartography of the Soul
-**Total Active Archetypes:** 44
+**Total Active Archetypes:** 80
 
 ================================================================================
 
 ### CAR (Active in 4 visions)
-*Dates in Month:* 8 November 2026, 17 November 2026
+*Dates in Month:* 8 November 2026, 17 November 2026, 20 November 2026, 17 November 2026
 
 --------------------------------------------------------------------------------
 
-### FARM (Active in 3 visions)
-*Dates in Month:* 8 November 2026, 17 November 2026
+### DRIVER (Active in 2 visions)
+*Dates in Month:* 20 November 2026, 17 November 2026
 
---------------------------------------------------------------------------------
-
-### SNIPER (Active in 3 visions)
-*Dates in Month:* 8 November 2026, 9 November 2026, 8 November 2026, 10 November 2026
-
-**Esoteric Reading:** precision focus and the need to calibrate one's aim against external threats
+**Esoteric Reading:** surrendering personal agency and retreating into passive comfort when the weight of reality becomes heavy
 
 --------------------------------------------------------------------------------
 
 ### GUN (Active in 2 visions)
-*Dates in Month:* 8 November 2026, 19 November 2026
+*Dates in Month:* 8 November 2026, 19 November 2026, 21 November 2026
+
+**Esoteric Reading:** the subconscious desire to forcefully end a painful emotional attachment
 
 --------------------------------------------------------------------------------
 
-### HOUSE (Active in 2 visions)
-*Dates in Month:* 9 November 2026, 18 November 2026
+### FARM (Active in 2 visions)
+*Dates in Month:* 8 November 2026, 17 November 2026
 
 --------------------------------------------------------------------------------
 
@@ -50,18 +47,64 @@
 
 --------------------------------------------------------------------------------
 
-### DOOR (Active in 2 visions)
-*Dates in Month:* 17 November 2026
-
---------------------------------------------------------------------------------
-
 ### MONEY (Active in 2 visions)
 *Dates in Month:* 11 November 2026, 13 November 2026
 
 --------------------------------------------------------------------------------
 
-### WIND (Active in 2 visions)
-*Dates in Month:* 8 November 2026
+### VISION (Active in 1 vision)
+*Dates in Month:* 23 November 2026
+
+--------------------------------------------------------------------------------
+
+### SCRIPTURE (Active in 1 vision)
+*Dates in Month:* 23 November 2026
+
+--------------------------------------------------------------------------------
+
+### MARY (Active in 1 vision)
+*Dates in Month:* 23 November 2026
+
+--------------------------------------------------------------------------------
+
+### WIFI (Active in 1 vision)
+*Dates in Month:* 22 November 2026
+
+**Esoteric Reading:** Access to high-level information, source power, and operational bandwidth.
+
+--------------------------------------------------------------------------------
+
+### TWINS (Active in 1 vision)
+*Dates in Month:* 22 November 2026
+
+**Esoteric Reading:** The deceptive nature of the material world and the necessity of close-up discernment before committing.
+
+--------------------------------------------------------------------------------
+
+### CHEF (Active in 1 vision)
+*Dates in Month:* 22 November 2026
+
+--------------------------------------------------------------------------------
+
+### LOUNGE (Active in 1 vision)
+*Dates in Month:* 22 November 2026
+
+--------------------------------------------------------------------------------
+
+### AUNT (Active in 1 vision)
+*Dates in Month:* 22 November 2026
+
+--------------------------------------------------------------------------------
+
+### COUSIN (Active in 1 vision)
+*Dates in Month:* 10 November 2026, 22 November 2026
+
+**Esoteric Reading:** the shadow of former competition and the illusion of 'first' claims
+
+--------------------------------------------------------------------------------
+
+### SCHOOL (Active in 1 vision)
+*Dates in Month:* 20 November 2026
 
 --------------------------------------------------------------------------------
 
@@ -124,6 +167,11 @@
 
 --------------------------------------------------------------------------------
 
+### HOUSE (Active in 1 vision)
+*Dates in Month:* 9 November 2026, 18 November 2026
+
+--------------------------------------------------------------------------------
+
 ### MOTHER (Active in 1 vision)
 *Dates in Month:* 18 November 2026
 
@@ -161,9 +209,58 @@
 
 --------------------------------------------------------------------------------
 
+### DOOR (Active in 1 vision)
+*Dates in Month:* 17 November 2026
+
+--------------------------------------------------------------------------------
+
 ### BORROWDALE (Active in 1 vision)
 *Dates in Month:* 17 November 2026
 
+--------------------------------------------------------------------------------
+
+### BENZ (Active in 1 vision)
+*Dates in Month:* 17 November 2026
+
+--------------------------------------------------------------------------------
+
+### UK HOUSE (Active in 1 vision)
+*Dates in Month:* 17 November 2026
+
+--------------------------------------------------------------------------------
+
+### CLASSROOM (Active in 1 vision)
+*Dates in Month:* 21 November 2026
+
+**Esoteric Reading:** the old system of conditioning and institutional oversight
+
+--------------------------------------------------------------------------------
+
+### TEACHER (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### DETENTION (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### UBER (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### ESCAPE (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### ARCADE (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### SHOOTING (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### PRISON (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### CELL (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### GAME (Active in 1 vision)
 --------------------------------------------------------------------------------
 
 ### SHOP (Active in 1 vision)
@@ -195,6 +292,22 @@
 
 --------------------------------------------------------------------------------
 
+### STADIUM (Active in 1 vision)
+*Dates in Month:* 21 November 2026
+
+**Esoteric Reading:** the ego standing before the collective unconscious, representing the temptation to perform for external validation.
+
+--------------------------------------------------------------------------------
+
+### FOOTBALL (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### ARENA (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### CROWD (Active in 1 vision)
+--------------------------------------------------------------------------------
+
 ### SOFA (Active in 1 vision)
 *Dates in Month:* 11 November 2026
 
@@ -212,22 +325,14 @@
 
 --------------------------------------------------------------------------------
 
-### FAMILY (Active in 1 vision)
-*Dates in Month:* 9 November 2026
+### SNIPER (Active in 1 vision)
+*Dates in Month:* 8 November 2026, 9 November 2026, 8 November 2026, 10 November 2026
+
+**Esoteric Reading:** precision focus and the need to calibrate one's aim against external threats
 
 --------------------------------------------------------------------------------
 
-### ENEMY (Active in 1 vision)
-*Dates in Month:* 9 November 2026
-
---------------------------------------------------------------------------------
-
-### AIM (Active in 1 vision)
-*Dates in Month:* 9 November 2026
-
---------------------------------------------------------------------------------
-
-### KNIVES (Active in 1 vision)
+### WIND (Active in 1 vision)
 *Dates in Month:* 8 November 2026
 
 --------------------------------------------------------------------------------
@@ -240,5 +345,48 @@
 ### BAGS (Active in 1 vision)
 *Dates in Month:* 8 November 2026
 
+--------------------------------------------------------------------------------
+
+### FLIGHT CANCELLATION (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### DISTANT LOVER (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### PHONE CALL (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### THRESHOLD TEST (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### NAVIGATOR (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### MAPS (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### COMPASS (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### COORDINATES (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### GOLD (Active in 1 vision)
+*Dates in Month:* 20 November 2026, 21 November 2026
+
+**Esoteric Reading:** timeless, uncompromised real-world asset replacing speculative digital risk / the unyielding, incorruptible core of the Self revealed after the ego is ground into ash
+
+--------------------------------------------------------------------------------
+
+### MARKET DROP (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### HYPE AT 77 (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### SNIPER ENTRY (Active in 1 vision)
+--------------------------------------------------------------------------------
+
+### FREQUENCY (Active in 1 vision)
 --------------------------------------------------------------------------------
 

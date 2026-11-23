@@ -1251,11 +1251,12 @@ function buildGeminiPayload(mName, system, messages, maxTokens, json = false) {
   if (!formattedContents.length) formattedContents.push({ role: 'user', parts: [{ text: 'Hello Poseidon.' }] });
 
   const supportsThinkingConfig = (mName === 'gemini-3-flash-preview');
+  const effectiveMaxTokens = isGemma ? maxTokens : Math.max(Number(maxTokens) || 4096, 16384);
   const payload = {
     contents: formattedContents,
     generationConfig: {
       temperature: json ? 0.3 : 0.85,
-      maxOutputTokens: maxTokens,
+      maxOutputTokens: effectiveMaxTokens,
       ...(supportsThinkingConfig ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       ...(json && !isGemma ? { responseMimeType: 'application/json' } : {})
     },
