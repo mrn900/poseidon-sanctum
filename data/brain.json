@@ -5720,6 +5720,16 @@
       "text": "Henri has moved from passive contemplation to active construction of Senga.app, pivoting away from failed OCR methods toward structured link ingestion. He is beginning to view his past months of lingering as a necessary period of refinement rather than wasted time, and is now focused on solving the logistical trust gap in Zimbabwe.",
       "mood": "focused, determined",
       "reading": "Henri is transitioning from a state of internal emotional turbulence to external territorial execution, proving that his previous 'wilderness' period was a necessary crucible for his current business clarity."
+    },
+    {
+      "id": "diary_1795476292116",
+      "ts": 1795476292116,
+      "date": "23 November 2026",
+      "kind": "daily_chat",
+      "source": "daily_chat",
+      "title": "Architecting Senga app and confronting informal markets",
+      "text": "I am building a site for SHEIN. Not for SHEIN just for people in zim to shop on SHEIN. Later on I will integrate a bunch of different South Africa places which aren’t available for Zim users and put it into the site so they can also shop using our site and we collect a nice commission for using who we have. So I guess I need to knuckle down. I wanted to do this months ago but I just didn’t feel like I was able to, plus the whole logistics behind it and FEAR. But I’ve been rebuilding it by coding and ai helping me out with the fundamentals behind it. We tried to do OCR before but it just flopped because 1 it took too long and 2 it just didn’t do what it was supposed to and the API kept giving back negative results. I will call it Senga.app. I bought the domain a while back and was only reminded of it recently because of a notification and a friend asking what happened to it. Idk you can check a lot of people use SHEIN runners but there’s an issue, trust and lack of assistance. So I’ve decided well I decided a while ago to do it. Now I need to fix the site and tap into logistics too but not only that but also marketing. I do believe in this business and when you’ve had months of thinking and lingering you start to see wait this is actually a good idea. So now I’m just trying to move the idea to something more viable. \nThis is a chance and change. I can change how something is run",
+      "reading": "Henri is finally building the bridge between technical capability and real commerce in Zimbabwe, but he must respect the guerrilla resilience of informal runners rather than dismissing them."
     }
   ],
   "futures": [
