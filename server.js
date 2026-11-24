@@ -1251,12 +1251,11 @@ function buildGeminiPayload(mName, system, messages, maxTokens, json = false) {
   if (!formattedContents.length) formattedContents.push({ role: 'user', parts: [{ text: 'Hello Poseidon.' }] });
 
   const supportsThinkingConfig = (mName === 'gemini-3-flash-preview');
-  const effectiveMaxTokens = isGemma ? maxTokens : Math.max(Number(maxTokens) || 4096, 16384);
   const payload = {
     contents: formattedContents,
     generationConfig: {
       temperature: json ? 0.3 : 0.85,
-      maxOutputTokens: effectiveMaxTokens,
+      ...(json ? { maxOutputTokens: Math.max(Number(maxTokens) || 4096, 16384) } : {}),
       ...(supportsThinkingConfig ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       ...(json && !isGemma ? { responseMimeType: 'application/json' } : {})
     },
@@ -1757,7 +1756,7 @@ async function rememberSafe(userMsg, reply, ctx = {}) {
       date: specifiedDate,
       kind: 'dream',
       title: shortTitle || 'Nocturnal Vision',
-      summary: sanitizeNoEmDash(cleanMsg.slice(0, 1400)),
+      summary: sanitizeNoEmDash(cleanMsg),
       symbols: [], emotions: [], people: [],
       interpretation: replyGist
     };
@@ -1777,7 +1776,7 @@ async function rememberSafe(userMsg, reply, ctx = {}) {
         date: today(),
         kind: isDreamMsg ? 'dream_reflection' : 'daily_chat',
         title: shortTitle || (isDreamMsg ? 'Dream Reflection' : 'Daily Conversation'),
-        text: sanitizeNoEmDash(cleanMsg.slice(0, 1200)),
+        text: sanitizeNoEmDash(cleanMsg),
         reading: replyGist
       };
       brain.rants.push(diaryEntry);
@@ -2634,8 +2633,8 @@ function publishChatRelayPair(userMsg, assistantMsg) {
       source: 'mac',
       ts: Date.now(),
       messages: [
-        { role: userMsg.role, content: String(userMsg.content || '').slice(0, 1400), ts: userMsg.ts },
-        { role: assistantMsg.role, content: String(assistantMsg.content || '').slice(0, 1800), ts: assistantMsg.ts }
+        { role: userMsg.role, content: String(userMsg.content || ''), ts: userMsg.ts },
+        { role: assistantMsg.role, content: String(assistantMsg.content || ''), ts: assistantMsg.ts }
       ]
     });
     const req = httpsMod.request({
