@@ -2862,6 +2862,17 @@
   },
   {
     "role": "user",
+    "content": "I’m allowed to feel this way without having to be judged about being weak?",
+    "ts": 1795567963469,
+    "images": []
+  },
+  {
+    "role": "assistant",
+    "content": "*(Poseidon was halted)*",
+    "ts": 1795568034936
+  },
+  {
+    "role": "user",
     "content": "I’m allowed to feel this way without having to feel weak or vulnerable just letting you know that I know that I’m not but social norms of a man crying make it as if crying makes you weak",
     "ts": 1795568070395
   },
