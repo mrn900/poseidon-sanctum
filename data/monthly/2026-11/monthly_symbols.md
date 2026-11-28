@@ -2,7 +2,7 @@
 
 **Sovereign:** Henri Joshua Nembaware (NEMBAZ)
 **Chapter:** The Navigator's Cartography of the Soul
-**Total Active Archetypes:** 80
+**Total Active Archetypes:** 89
 
 ================================================================================
 
@@ -49,6 +49,53 @@
 
 ### MONEY (Active in 2 visions)
 *Dates in Month:* 11 November 2026, 13 November 2026
+
+--------------------------------------------------------------------------------
+
+### RESTAURANT (Active in 1 vision)
+*Dates in Month:* 13 November 2026, 27 November 2026
+
+**Esoteric Reading:** the front is the persona presented to the world, the back is the neglected, often messy, internal reality.
+
+--------------------------------------------------------------------------------
+
+### STAIRS (Active in 1 vision)
+*Dates in Month:* 27 November 2026
+
+--------------------------------------------------------------------------------
+
+### CYBERTRUCKS (Active in 1 vision)
+*Dates in Month:* 27 November 2026
+
+--------------------------------------------------------------------------------
+
+### DEFENDERS (Active in 1 vision)
+*Dates in Month:* 27 November 2026
+
+--------------------------------------------------------------------------------
+
+### RANGE ROVERS (Active in 1 vision)
+*Dates in Month:* 27 November 2026
+
+--------------------------------------------------------------------------------
+
+### ROOM (Active in 1 vision)
+*Dates in Month:* 27 November 2026
+
+--------------------------------------------------------------------------------
+
+### BATHROOM (Active in 1 vision)
+*Dates in Month:* 27 November 2026
+
+--------------------------------------------------------------------------------
+
+### BOOK (Active in 1 vision)
+*Dates in Month:* 27 November 2026
+
+--------------------------------------------------------------------------------
+
+### CARS (Active in 1 vision)
+*Dates in Month:* 27 November 2026
 
 --------------------------------------------------------------------------------
 

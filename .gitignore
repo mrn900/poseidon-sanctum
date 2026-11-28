@@ -7,3 +7,4 @@ ancient_books/
 __pycache__/
 .netlify/
 
+data/*.backup_v32.json
