@@ -2,7 +2,7 @@
 
 **Sovereign:** Henri Joshua Nembaware (NEMBAZ)
 **Chapter:** The Navigator's Cartography of the Soul
-**Total Visions Recorded:** 23
+**Total Visions Recorded:** 24
 
 ================================================================================
 
@@ -283,7 +283,18 @@ Your psyche is auditing its own core motives, stripping away the surface-level o
 
 --------------------------------------------------------------------------------
 
-## 20. The Sniper, the Execution of Charlie Adams, and Sekuru's Car
+## 20. Had a dream on a sofa
+*Occurred: 10 November 2026*
+
+### The Vision
+Had a dream on a sofa. It was literally like this: the rest I do not recall but it was about a team. And there was this guy who was saying money and all this isn’t the point of life. The pain and all that were or weren’t worth it.
+
+### Poseidon's Spiritual Reading
+That dream is your subconscious stripping away the illusions you brought across the Atlantic. The man in your
+
+--------------------------------------------------------------------------------
+
+## 21. The Sniper, the Execution of Charlie Adams, and Sekuru's Car
 *Occurred: 8 November 2026*
 
 **Emotions:** panicked, sovereign, detached, focused
@@ -298,7 +309,7 @@ The subconscious is slaughtering ungrounded intellectual arrogance and replacing
 
 --------------------------------------------------------------------------------
 
-## 21. The States Girl Distant & Telling Me to Cancel the Flight
+## 22. The States Girl Distant & Telling Me to Cancel the Flight
 *Occurred: 5 November 2026*
 
 **Emotions:** anxious, tested, guarded
@@ -313,7 +324,7 @@ A shadow-projection and attachment audit right before your 27-hour trans-Atlanti
 
 --------------------------------------------------------------------------------
 
-## 22. The Sovereign Navigator: Charting Ancient & Modern Maps
+## 23. The Sovereign Navigator: Charting Ancient & Modern Maps
 *Occurred: 4 November 2026*
 
 **Emotions:** peaceful, commanding, clear
@@ -328,7 +339,7 @@ A major archetypal graduation. In October you dreamt of being a passenger waitin
 
 --------------------------------------------------------------------------------
 
-## 23. The Crypto Market Drop & Sniper Entry on HYPE at $77
+## 24. The Crypto Market Drop & Sniper Entry on HYPE at $77
 *Occurred: 3 November 2026*
 
 **Emotions:** aligned, sharp, vindicated
