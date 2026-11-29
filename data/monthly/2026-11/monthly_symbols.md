@@ -2,12 +2,12 @@
 
 **Sovereign:** Henri Joshua Nembaware (NEMBAZ)
 **Chapter:** The Navigator's Cartography of the Soul
-**Total Active Archetypes:** 89
+**Total Active Archetypes:** 95
 
 ================================================================================
 
-### CAR (Active in 4 visions)
-*Dates in Month:* 8 November 2026, 17 November 2026, 20 November 2026, 17 November 2026
+### CAR (Active in 5 visions)
+*Dates in Month:* 8 November 2026, 17 November 2026, 20 November 2026, 17 November 2026, 29 November 2026
 
 --------------------------------------------------------------------------------
 
@@ -49,6 +49,38 @@
 
 ### MONEY (Active in 2 visions)
 *Dates in Month:* 11 November 2026, 13 November 2026
+
+--------------------------------------------------------------------------------
+
+### TRACTOR (Active in 1 vision)
+*Dates in Month:* 29 November 2026
+
+--------------------------------------------------------------------------------
+
+### LION (Active in 1 vision)
+*Dates in Month:* 29 November 2026
+
+**Esoteric Reading:** kingly authority of Judah and the raw power that Henri is being carried toward
+
+--------------------------------------------------------------------------------
+
+### BALLOONS (Active in 1 vision)
+*Dates in Month:* 29 November 2026
+
+--------------------------------------------------------------------------------
+
+### CAKE (Active in 1 vision)
+*Dates in Month:* 29 November 2026
+
+--------------------------------------------------------------------------------
+
+### UNIFORM (Active in 1 vision)
+*Dates in Month:* 29 November 2026
+
+--------------------------------------------------------------------------------
+
+### MINING (Active in 1 vision)
+*Dates in Month:* 29 November 2026
 
 --------------------------------------------------------------------------------
 
