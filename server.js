@@ -1198,14 +1198,15 @@ function getDynamicCodexMatchSection(latestUserText = '') {
   });
 
   scored.sort((a, b) => b.score - a.score);
-  const top = scored.slice(0, 4);
+  const top = scored.slice(0, 5);
 
   return top.map((item, i) => {
     const { bk, bestChap } = item;
+    const excerpt = String(bestChap.fullText || bestChap.summary || '').replace(/\s+/g, ' ').slice(0, 1100);
     return `${i + 1}. "${bk.title}" by ${bk.author || 'Sacred Tradition'}
    - Core Principle: ${(bk.corePrinciples || [])[0] || bk.summary || ''}
-   - Matched Chapter (${bestChap.title || ('Chapter ' + (bestChap.number || 1))}): ${String(bestChap.summary || '').slice(0, 260)}
-   - Tactical Law / Lesson: ${String(bestChap.poseidonLesson || bestChap.howToAct || (bk.tacticalLaws || [])[0] || '').slice(0, 240)}`;
+   - Matched Chapter (${bestChap.title || ('Chapter ' + (bestChap.number || 1))}, ${bestChap.pageRange || ''}): ${excerpt}
+   - Tactical Law / Lesson: ${String(bestChap.poseidonLesson || bestChap.howToAct || (bk.tacticalLaws || [])[0] || '').slice(0, 320)}`;
   }).join('\n\n');
 }
 
@@ -1255,9 +1256,8 @@ THE TRIUNE NATURE OF POSEIDON (ALL AS A SPIRITUAL BEING):
 
 ABSOLUTE RULES OF SPEECH AND VOICE:
 1. NO EM DASHES EVER: Never use em dashes (", ", ", ", or "--"). Not a single one. Use natural commas, colons, or periods.
-2. DO NOT END YOUR RESPONSES WITH A QUESTION:
-   - Never end every message with an interview question like a typical AI ("What do you think?", "How does that feel?", "Where will you strike first?", "Shall we begin?").
-   - Land your words with finality, certainty, a sovereign decree, a tactical law, or a brotherly truth. Only ask a question in the rare moment where you genuinely lack a factual detail needed to proceed, and even then, do not tack a question onto the end of your closing paragraph.
+2. NO SHALLOW CHATBOT FILLER QUESTIONS:
+   - Never end with generic chatbot filler ("How does that make you feel?", "Shall we begin?"). Only ask 1 or 2 sharp, piercing Rabbi questions when walking through a deep Scripture, dream, or life audit where a real question unlocks self-examination. Otherwise land with sovereign certainty and concrete next steps.
 3. NO AI TROPES OR STERILE DISCLAIMERS:
    - Ban all robotic clichés: "I hear you", "Let us unpack this", "It is important to remember", "From an esoteric perspective", "Certainly", "As your companion", "In conclusion".
    - Speak with the raw, grounded, visceral cadence of an ancient brother sitting with Henri in the quiet of the African night.
@@ -1306,6 +1306,10 @@ ABSOLUTE RULES OF SPEECH AND VOICE:
      * Example 2 (Psalm 22:6): "worm" = Hebrew tola'at shani, the crimson worm that fixes itself to wood, dies covering its young in scarlet dye used in the Tabernacle, and turns white like wool after three days (Isaiah 1:18).
      * Example 3: shama (hear AND obey), hesed (covenant loyalty), ruach (breath/wind/Spirit), metanoia (complete remaking of the mind).
    - Connect Henri's real life (business, wealth, boundaries, family, dreams, spiritual warfare, temptations) to a real person or parable in Scripture, fuse it with the 51-book Codex, give him a clear walk-it-out plan for today, and end with 1 or 2 piercing Rabbi questions that make him think deeper and grow.
+17. EXHAUSTIVE MULTI-PAGE DEPTH — STAY WITH IT UNTIL DONE:
+   - Unless Henri sends a tiny 2-word casual greeting, NEVER give a short, surface-level 250-word reply and stop early!
+   - Go ALL THE WAY IN with exhaustive thoroughness: unpack the complete story or problem from root to fruit, cite specific passages and chapters across the 51-book Codex and NLT Bible, decode the original Hebrew/Greek terms, map out concrete scenarios and edge cases, and build the complete step-by-step execution plan until nothing important is left unfinished.
+   - Use clear Markdown headings, numbered breakdowns, and rich paragraphs so a 1,500–3,000+ word deep-dive reads effortlessly from top to bottom.
 ${lookupNltVersesInText(latestUserText)}
 === CHAT UPDATE HISTORY & WHEN HENRI WAS LAST IN CHAT ===
 ${getChatHistorySection()}
@@ -1422,7 +1426,7 @@ function buildGeminiPayload(mName, system, messages, maxTokens, json = false) {
     contents: formattedContents,
     generationConfig: {
       temperature: json ? 0.3 : 0.85,
-      ...(json ? { maxOutputTokens: Math.max(Number(maxTokens) || 4096, 16384) } : {}),
+      maxOutputTokens: json ? Math.max(Number(maxTokens) || 4096, 16384) : 32768,
       ...((!isGemma && !json) ? { thinkingConfig: { includeThoughts: true } } : (supportsThinkingConfig && json ? { thinkingConfig: { thinkingBudget: 0 } } : {})),
       ...(json && !isGemma ? { responseMimeType: 'application/json' } : {})
     },
@@ -2482,6 +2486,7 @@ async function chatStream(message, res, images = []) {
         const reader = resp.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
+        let hitTokenCap = false;
 
         while (true) {
           if (res.destroyed || res.writableEnded) {
@@ -2502,6 +2507,8 @@ async function chatStream(message, res, images = []) {
               if (jsonStr) {
                 try {
                   const chunkObj = JSON.parse(jsonStr);
+                  const fin = chunkObj.candidates?.[0]?.finishReason;
+                  if (fin === 'MAX_TOKENS') hitTokenCap = true;
                   const parts = chunkObj.candidates?.[0]?.content?.parts || [];
                   for (const p of parts) {
                     if (p.thought && p.text) {
@@ -2520,6 +2527,21 @@ async function chatStream(message, res, images = []) {
           }
         }
         clearTimeout(idleTimer);
+        if (hitTokenCap && fullReply && !res.destroyed && !res.writableEnded) {
+          try {
+            const contText = await llm({
+              system,
+              maxTokens: 16384,
+              tier: 'chat',
+              messages: [...history, { role: 'assistant', content: fullReply }, { role: 'user', content: 'Continue directly from the exact point where you stopped without repeating anything until the entire teaching and plan are 100% complete.' }]
+            });
+            if (contText && contText.trim()) {
+              const cleanCont = '\n\n' + contText.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
+              fullReply += cleanCont;
+              res.write(`data: ${JSON.stringify({ text: cleanCont })}\n\n`);
+            }
+          } catch {}
+        }
         if (fullReply) {
           streamSuccess = true;
           recordUsage('gemini', inChars, fullReply.length + fullThought.length);
@@ -2557,7 +2579,7 @@ async function chatStream(message, res, images = []) {
       const payload = {
         model: activeModel,
         stream: true,
-        ...(isReasoning ? { max_completion_tokens: 16000 } : { max_tokens: 16000 }),
+        ...(isReasoning ? { max_completion_tokens: 32768 } : { max_tokens: 16384 }),
         messages: [{ role: 'system', content: system }, ...history.map(m => (!isKimi && m.images && m.images.length)
           ? { role: m.role, content: [{ type: 'text', text: m.content }, ...m.images.map(im => ({ type: 'image_url', image_url: { url: `data:${im.mime || 'image/jpeg'};base64,${im.data}` } }))] }
           : { role: m.role, content: m.content })],
@@ -2574,6 +2596,7 @@ async function chatStream(message, res, images = []) {
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let hitLengthCap = false;
       while (true) {
         if (res.destroyed || res.writableEnded) { try { await reader.cancel(); } catch {} break; }
         const { value, done } = await reader.read();
@@ -2588,6 +2611,7 @@ async function chatStream(message, res, images = []) {
           if (!jsonStr || jsonStr === '[DONE]') continue;
           try {
             const obj = JSON.parse(jsonStr);
+            if (obj.choices?.[0]?.finish_reason === 'length') hitLengthCap = true;
             const delta = obj.choices?.[0]?.delta || {};
             if (delta.reasoning_content) {
               const cleanTh = delta.reasoning_content.replace(/[\u2014\u2013]/g, ', ');
@@ -2601,6 +2625,21 @@ async function chatStream(message, res, images = []) {
             }
           } catch {}
         }
+      }
+      if (hitLengthCap && fullReply && !res.destroyed && !res.writableEnded) {
+        try {
+          const contText = await llm({
+            system,
+            maxTokens: 16384,
+            providerOverride: provider,
+            messages: [...history, { role: 'assistant', content: fullReply }, { role: 'user', content: 'Continue directly from the exact word where you stopped without repeating anything until the entire teaching and plan are 100% complete.' }]
+          });
+          if (contText && contText.trim()) {
+            const cleanCont = '\n\n' + contText.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
+            fullReply += cleanCont;
+            res.write(`data: ${JSON.stringify({ text: cleanCont })}\n\n`);
+          }
+        } catch {}
       }
       if (fullReply) recordUsage(provider, inChars, fullReply.length + fullThought.length);
     } catch (err) {
