@@ -157,7 +157,7 @@ function migrateConversations() {
   }
 
   // Sort index: active/recent first
-  index.sort((a, b) => (b.lastActiveTs || 0) - (a.lastActiveTs || 0));
+  index.sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || ((b.lastActiveTs || 0) - (a.lastActiveTs || 0)));
   save(FILES.convosIndex, index);
 }
 
@@ -196,11 +196,14 @@ function saveConvo(id, messages, customTitle = '') {
   const firstUser = messages.find(m => m.role === 'user');
   const lastUser = [...messages].reverse().find(m => m.role === 'user');
   const lastMsg = messages[messages.length - 1];
-  const autoTitle = firstUser ? (firstUser.content.slice(0, 36).replace(/[\r\n]+/g, ' ') + (firstUser.content.length > 36 ? '...' : '')) : 'New Conversation';
+  const cleanFirstText = firstUser ? String(firstUser.content || '').replace(/^\[Mode:[^\]]*\]\s*/i, '').trim() : '';
+  const autoTitle = cleanFirstText ? (cleanFirstText.slice(0, 38).replace(/[\r\n]+/g, ' ') + (cleanFirstText.length > 38 ? '…' : '')) : 'New Conversation';
   
   const createdDate = item?.createdAt || (messages[0]?.ts ? new Date(messages[0].ts).toISOString().slice(0, 10) : todayStr());
   const updatedDate = lastMsg?.ts ? new Date(lastMsg.ts).toISOString().slice(0, 10) : todayStr();
-  const title = customTitle || item?.title || (id === 'main' ? 'Crucible in Zimbabwe' : autoTitle);
+  const savedTitle = (item?.title && item.title !== 'New Conversation') ? item.title : '';
+  const title = customTitle || savedTitle || (id === 'main' ? 'Crucible in Zimbabwe' : autoTitle);
+  const pinned = !!(item?.pinned);
 
   // Check 30-day age
   const updatedTs = lastMsg?.ts || Date.now();
@@ -212,6 +215,7 @@ function saveConvo(id, messages, customTitle = '') {
   const meta = {
     id,
     title,
+    pinned,
     createdAt: createdDate,
     updatedAt: updatedDate,
     lastActiveTs: updatedTs,
@@ -233,7 +237,7 @@ function saveConvo(id, messages, customTitle = '') {
   } else {
     Object.assign(item, meta);
   }
-  index.sort((a, b) => (b.lastActiveTs || 0) - (a.lastActiveTs || 0));
+  index.sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || ((b.lastActiveTs || 0) - (a.lastActiveTs || 0)));
   save(FILES.convosIndex, index);
 
   if (id === activeConvoId) {
@@ -3163,7 +3167,76 @@ const CURATED_MODELS = {
   ],
 };
 
-let _liveModelsCache = { ts: 0, data: null };
+function describeAndPriceModel(provider, id, rawLabel = '') {
+  const m = String(id || '').toLowerCase();
+  if (provider === 'ollama') {
+    return {
+      costPerChat: 'Free · Local',
+      priceDetail: '$0.00 (runs offline on your Mac)',
+      desc: 'Runs 100% privately on your Mac via Ollama with zero internet or API charges. Great for private diary confessions.'
+    };
+  }
+  if (provider === 'gemini') {
+    if (/gemma/.test(m)) {
+      return { costPerChat: 'Free', priceDetail: 'Free tier open-weights', desc: 'Lightweight backup model on Google AI Studio when flagship models are resting.' };
+    }
+    if (/pro|argon|carbon|neon/.test(m)) {
+      return {
+        costPerChat: 'Free tier / ~$0.02',
+        priceDetail: 'Free tier eligible (Paid tier: ~$1.25–$2.50 / 1M in, $10 / 1M out)',
+        desc: 'High-depth Gemini flagship reasoning model. Unpacks complex Codex cross-references, dreams, and Hebrew/Greek word roots.'
+      };
+    }
+    if (/lite|hydrogen/.test(m)) {
+      return {
+        costPerChat: 'Free',
+        priceDetail: 'Free tier (~$0.001/msg if billed)',
+        desc: 'Ultra-fast, featherlight Gemini executor. Best for quick check-ins and conserving daily flagship quota.'
+      };
+    }
+    return {
+      costPerChat: 'Free',
+      priceDetail: 'Free on Google AI Studio (~$0.004/msg if billed)',
+      desc: 'Fast everyday Gemini model with live thinking enabled. Reads all 51 Codex books + NLT Bible quickly at zero cost.'
+    };
+  }
+  if (provider === 'openai') {
+    if (/^gpt-5/.test(m)) {
+      return { costPerChat: '~$0.05/chat', priceDetail: '~$2.50 / 1M in · $10 / 1M out', desc: 'OpenAI flagship reasoning & strategy engine. Sharpest for business, wealth architecture, and ruthless life audits.' };
+    }
+    if (/^(o3-mini|o4-mini)/.test(m)) {
+      return { costPerChat: '~$0.015/chat', priceDetail: '~$1.10 / 1M in · $4.40 / 1M out', desc: 'Compact OpenAI reasoning model. Thinks step-by-step through logic, trading rules, and tactical decisions at low cost.' };
+    }
+    if (/^(o1|o3)/.test(m)) {
+      return { costPerChat: '~$0.12/chat', priceDetail: '~$10 / 1M in · $40 / 1M out', desc: 'Heavy-duty multi-step OpenAI reasoner for your hardest strategic crossroads.' };
+    }
+    if (/mini|nano/.test(m)) {
+      return { costPerChat: '~$0.003/chat', priceDetail: '~$0.15–$0.40 / 1M in · $1.60 / 1M out', desc: 'Budget-friendly fast ChatGPT model for everyday back-and-forth.' };
+    }
+    return { costPerChat: '~$0.035/chat', priceDetail: '~$2.50 / 1M in · $10 / 1M out', desc: 'Balanced flagship ChatGPT model (GPT-4o / 4.1). Strong all-rounder for clear advice, image reading, and execution plans.' };
+  }
+  if (provider === 'anthropic') {
+    if (/opus/.test(m)) {
+      return { costPerChat: '~$0.18/chat', priceDetail: '~$15 / 1M in · $75 / 1M out', desc: 'Anthropic’s deepest literary & philosophical mind with Extended Thinking. Unmatched depth for major life & Scripture readings.' };
+    }
+    if (/haiku/.test(m)) {
+      return { costPerChat: '~$0.01/chat', priceDetail: '~$0.80 / 1M in · $4 / 1M out', desc: 'Fast, crisp Claude model — warm Rabbi voice at a fraction of Sonnet’s cost.' };
+    }
+    return { costPerChat: '~$0.05/chat', priceDetail: '~$3 / 1M in · $15 / 1M out', desc: 'Best Rabbi storytelling & Extended Thinking balance. Nuanced, unvarnished spiritual & psychological insight.' };
+  }
+  if (provider === 'kimi') {
+    if (/thinking/.test(m)) {
+      return { costPerChat: '~$0.008/chat', priceDetail: '~$0.60 / 1M in · $2.50 / 1M out', desc: 'Moonshot Kimi K2 long-chain reasoning model. Streams its full internal thought process clearly at ~1/6th the cost of Claude/GPT.' };
+    }
+    return { costPerChat: '~$0.006/chat', priceDetail: '~$0.60 / 1M in · $2.00 / 1M out', desc: 'Fast long-context Kimi model capable of holding huge transcripts and book chapters.' };
+  }
+  return { costPerChat: 'Varies', priceDetail: 'Standard API rate', desc: rawLabel || id };
+}
+
+function enrichModelItem(provider, item) {
+  const info = describeAndPriceModel(provider, item.id, item.label);
+  return { ...info, ...item, costPerChat: item.costPerChat || info.costPerChat, priceDetail: item.priceDetail || info.priceDetail, desc: item.desc || info.desc };
+}
 
 async function fetchLiveModels(force = false) {
   if (!force && _liveModelsCache.data && (Date.now() - _liveModelsCache.ts) < 10 * 60 * 1000) {
@@ -3266,8 +3339,84 @@ async function fetchLiveModels(force = false) {
     })(),
   ]);
 
+  ['gemini', 'openai', 'anthropic', 'kimi', 'ollama'].forEach(p => {
+    result[p] = (result[p] || []).map(item => enrichModelItem(p, item));
+  });
   _liveModelsCache = { ts: Date.now(), data: result };
   return result;
+}
+
+let _liveModelsCache = { ts: 0, data: null };
+
+async function checkProviderBalances() {
+  const providers = ['gemini', 'openai', 'anthropic', 'kimi', 'ollama'];
+  const billingUrls = {
+    gemini: 'https://aistudio.google.com/apikey',
+    openai: 'https://platform.openai.com/settings/organization/billing/overview',
+    anthropic: 'https://console.anthropic.com/settings/billing',
+    kimi: 'https://platform.moonshot.ai/console/pay',
+    ollama: 'https://ollama.com',
+  };
+  const todayU = getTodayUsage();
+  const monthTotals = {};
+  for (const dayObj of Object.values(usageStore || {})) {
+    for (const [p, st] of Object.entries(dayObj || {})) {
+      if (!monthTotals[p]) monthTotals[p] = { requests: 0, estUsd: 0 };
+      monthTotals[p].requests += Number(st.requests || 0);
+      monthTotals[p].estUsd = Number((monthTotals[p].estUsd + Number(st.estUsd || 0)).toFixed(4));
+    }
+  }
+  const out = {};
+  for (const p of providers) {
+    const k = getApiKeyForProvider(p);
+    out[p] = {
+      hasKey: p === 'ollama' ? true : !!k,
+      status: p === 'ollama' ? 'Local' : (k ? 'Key Saved' : 'Not Set'),
+      balanceText: p === 'gemini' ? 'Free Tier Active' : (p === 'ollama' ? 'Free Offline' : (k ? 'Protected by Spend Guard' : 'No key')),
+      todayRequests: todayU[p]?.requests || 0,
+      todayUsd: Number(todayU[p]?.estUsd || 0),
+      monthRequests: monthTotals[p]?.requests || 0,
+      monthUsd: Number(monthTotals[p]?.estUsd || 0),
+      topUpUrl: billingUrls[p],
+    };
+  }
+  // Live balance check on Moonshot (Kimi) which exposes /v1/users/me/balance!
+  await Promise.allSettled([
+    (async () => {
+      const k = getApiKeyForProvider('kimi');
+      if (!k) return;
+      const r = await fetch('https://api.moonshot.ai/v1/users/me/balance', {
+        headers: { Authorization: `Bearer ${k}` }
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const bal = d?.data?.available_balance ?? d?.available_balance;
+        if (bal != null) {
+          out.kimi.status = 'Connected ✓';
+          out.kimi.balanceText = `Balance: $${Number(bal).toFixed(2)}`;
+        }
+      } else if (r.status === 401) {
+        out.kimi.status = 'Invalid Key';
+      }
+    })(),
+    (async () => {
+      const k = getApiKeyForProvider('openai');
+      if (!k) return;
+      const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${k}` } });
+      out.openai.status = r.ok ? 'Connected ✓' : (r.status === 401 ? 'Invalid Key' : `HTTP ${r.status}`);
+      if (r.ok) out.openai.balanceText = `Tracked: $${out.openai.monthUsd.toFixed(2)} (30d)`;
+    })(),
+    (async () => {
+      const k = getApiKeyForProvider('anthropic');
+      if (!k) return;
+      const r = await fetch('https://api.anthropic.com/v1/models', {
+        headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01' }
+      });
+      out.anthropic.status = r.ok ? 'Connected ✓' : (r.status === 401 ? 'Invalid Key' : `HTTP ${r.status}`);
+      if (r.ok) out.anthropic.balanceText = `Tracked: $${out.anthropic.monthUsd.toFixed(2)} (30d)`;
+    })(),
+  ]);
+  return { providers: out, limits: settings.limits || DEFAULT_SETTINGS.limits };
 }
 
 const publicSettings = () => {
@@ -3625,6 +3774,68 @@ const server = http.createServer(async (req, res) => {
         const id = decodeURIComponent(url.pathname.replace('/api/conversations/', '')).trim();
         const resObj = deleteConvo(id);
         return send(res, 200, resObj);
+      }
+      if ((req.method === 'PATCH' || req.method === 'POST') && url.pathname.startsWith('/api/conversations/') && !url.pathname.endsWith('/import')) {
+        const id = decodeURIComponent(url.pathname.replace('/api/conversations/', '')).trim();
+        const b = await body(req);
+        const index = getConvoList();
+        const item = index.find(x => x.id === id);
+        if (!item) return send(res, 404, { error: 'Conversation not found' });
+        if (typeof b.title === 'string' && b.title.trim()) item.title = b.title.trim();
+        if (typeof b.pinned === 'boolean') item.pinned = b.pinned;
+        index.sort((a, c) => (Number(!!c.pinned) - Number(!!a.pinned)) || ((c.lastActiveTs || 0) - (a.lastActiveTs || 0)));
+        save(FILES.convosIndex, index);
+        const metaFile = path.join(getConvoFolder(id), 'metadata.json');
+        const meta = Object.assign(load(metaFile, {}), { title: item.title, pinned: !!item.pinned });
+        save(metaFile, meta);
+        return send(res, 200, { ok: true, item, conversations: index });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/message/delete') {
+        const b = await body(req);
+        const targetTs = Number(b.ts || 0);
+        const targetRole = b.role || '';
+        const beforeLen = convo.length;
+        let removed = null;
+        let removedIdx = -1;
+        for (let i = convo.length - 1; i >= 0; i--) {
+          const m = convo[i];
+          if (Number(m.ts) === targetTs && (!targetRole || m.role === targetRole)) {
+            removed = m;
+            removedIdx = i;
+            convo.splice(i, 1);
+            break;
+          }
+        }
+        if (!removed && typeof b.contentSnippet === 'string' && b.contentSnippet.trim()) {
+          const snip = b.contentSnippet.trim().slice(0, 80);
+          for (let i = convo.length - 1; i >= 0; i--) {
+            if ((!targetRole || convo[i].role === targetRole) && String(convo[i].content || '').includes(snip)) {
+              removed = convo[i];
+              removedIdx = i;
+              convo.splice(i, 1);
+              break;
+            }
+          }
+        }
+        if (convo.length !== beforeLen) {
+          saveConvo(activeConvoId, convo);
+          scheduleGitHubStatePush('msg-delete');
+        }
+        return send(res, 200, { ok: !!removed, removed, removedIdx, remaining: convo.length });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/message/restore') {
+        const b = await body(req);
+        if (b && b.message && b.message.content) {
+          const idx = typeof b.index === 'number' && b.index >= 0 && b.index <= convo.length ? b.index : convo.length;
+          convo.splice(idx, 0, b.message);
+          saveConvo(activeConvoId, convo);
+          return send(res, 200, { ok: true, remaining: convo.length });
+        }
+        return send(res, 400, { error: 'Invalid message' });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/balances') {
+        const balances = await checkProviderBalances();
+        return send(res, 200, balances);
       }
       if (req.method === 'GET' && url.pathname === '/api/monthly') {
         let list = [];

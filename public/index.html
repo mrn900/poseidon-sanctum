@@ -37,7 +37,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./theme.css" />
-  <link rel="stylesheet" href="./makeover.css?v=39" />
+  <link rel="stylesheet" href="./makeover.css?v=40" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -548,6 +548,13 @@
           <input id="sFallbackGemini" type="checkbox" checked />
           <span>Auto-fallback to Gemini when daily limit is hit</span>
         </label>
+        <div class="balances-box">
+          <div class="limits-card-head">
+            <strong>Account Balances, Spend &amp; Top-Up</strong>
+            <button id="sCheckBalancesBtn" type="button" class="mp-foot-btn">↻ Check Balances</button>
+          </div>
+          <div id="sBalancesList" class="balances-list"></div>
+        </div>
       </div>
       <div class="row" style="justify-content: space-between;">
         <div class="row">
