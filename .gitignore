@@ -8,3 +8,6 @@ __pycache__/
 .netlify/
 
 data/*.backup_v32.json
+
+data/settings.json
+data/usage.json

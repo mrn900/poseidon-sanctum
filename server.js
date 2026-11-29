@@ -2,10 +2,16 @@
 // Zero dependencies. Run: node server.js -> http://localhost:7777
 
 const http = require('http');
+const dns = require('dns');
+const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFile, spawn } = require('child_process');
+
+// Fix Node 24 undici fetch ETIMEDOUT / EHOSTUNREACH when IPv6 route is unavailable
+try { dns.setDefaultResultOrder('ipv4first'); } catch {}
+try { if (typeof net.setDefaultAutoSelectFamily === 'function') net.setDefaultAutoSelectFamily(false); } catch {}
 
 const PORT = process.env.PORT || 7777;
 const DATA_DIR = path.join(__dirname, 'data');
@@ -1430,15 +1436,12 @@ function buildGeminiPayload(mName, system, messages, maxTokens, json = false) {
 // ---------------------------------------------------------------- model ladder
 // Chat and deep readings: gemini-4-argon and gemini-3.8-flash are the primary main models, then step down.
 const GEMINI_CHAT_LADDER = [
-  'gemini-4-argon',
+  'gemini-3-flash-preview',
   'gemini-3.8-flash',
+  'gemini-flash-latest',
   'gemini-3.7-flash',
   'gemini-3.6-flash',
   'gemini-3.5-flash',
-  'gemini-flash-latest',
-  'gemini-3-flash-preview',
-  'gemini-3.1-pro-preview',
-  'gemini-pro-latest',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
   'gemini-flash-lite-latest',
@@ -1477,7 +1480,8 @@ function coolDownModel(mName, status, message = '') {
 
 function modelLadder(tier, msgs, selectedModel) {
   const base = tier === 'background' ? GEMINI_BACKGROUND_LADDER : GEMINI_CHAT_LADDER;
-  const all = [...base, selectedModel].filter((v, i, a) =>
+  const ordered = tier === 'background' ? [...base, selectedModel] : [selectedModel, ...base];
+  const all = ordered.filter((v, i, a) =>
     v && a.indexOf(v) === i && !(hasImages(msgs) && v.startsWith('gemma-')));
   const now = Date.now();
   const ready = all.filter(m => (modelCooldownUntil.get(m) || 0) <= now);
@@ -3272,7 +3276,7 @@ async function fetchLiveModels(force = false) {
           const id = String(m.name || '').replace(/^models\//, '');
           return { id, label: m.displayName || id, tag: /pro/i.test(id) ? 'Pro' : (/flash/i.test(id) ? 'Fast' : 'Live') };
         })
-        .filter(m => /^(gemini|gemma)/i.test(m.id) && !/embedding|tts|image|vision|aqa|bisheng/i.test(m.id));
+        .filter(m => /^(gemini|gemma)/i.test(m.id) && !/embedding|tts|image|vision|aqa|bisheng|computer-use|robotics|2\.5-flash$/i.test(m.id));
       if (items.length) {
         const seen = new Set();
         const merged = [];
@@ -3292,11 +3296,19 @@ async function fetchLiveModels(force = false) {
       const d = await r.json();
       const items = (d.data || [])
         .map(m => m.id)
-        .filter(id => /^(gpt-5|gpt-4\.1|gpt-4o|o4|o3|o1)/i.test(id) && !/realtime|audio|transcribe|tts|search|image/i.test(id))
+        .filter(id => /^(gpt-5|gpt-4\.1|gpt-4o|o4|o3|o1)/i.test(id) && !/realtime|audio|transcribe|tts|search|image|codex|-pro\b/i.test(id))
         .sort().reverse()
         .slice(0, 14)
         .map(id => ({ id, label: id, tag: /^(o1|o3|o4|gpt-5)/i.test(id) ? 'Reasoning' : 'Chat' }));
-      if (items.length) { result.openai = items; result.liveFetched.openai = true; }
+      if (items.length) {
+        const seen = new Set();
+        const merged = [];
+        for (const m of [...CURATED_MODELS.openai.slice(0, 3), ...items]) {
+          if (!seen.has(m.id)) { seen.add(m.id); merged.push(m); }
+        }
+        result.openai = merged.slice(0, 15);
+        result.liveFetched.openai = true;
+      }
     })(),
     // 3. Live Anthropic (Claude) models
     (async () => {
