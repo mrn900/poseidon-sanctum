@@ -7,7 +7,7 @@ const dstDir = '/Users/h/.poseidon-gh';
 
 // 1. Copy all images, css, and static assets
 const filesToCopy = [
-  'style.css', 'theme.css', 'makeover.css', 'apple-touch-icon.png', 'apple-touch-icon-180x180.png',
+  'style.css', 'theme.css', 'makeover.css', 'poseidon-wordmark.png', 'apple-touch-icon.png', 'apple-touch-icon-180x180.png',
   'apple-touch-icon-152x152.png', 'apple-touch-icon-120x120.png', 'apple-touch-icon-precomposed.png',
   'sanctuary.js', 'nlt.json', 'lexicon.json', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.png', 'icon.svg'
 ];
@@ -69,7 +69,7 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v37';");
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v38';");
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 
 // 5b. Copy beacon.json if present

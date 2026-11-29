@@ -1,9 +1,20 @@
 {
   "provider": "gemini",
-  "apiKey": "AQ.Ab8RN6I4xPpUj_lUgNnPwUu6A0-cxkoWJaRKkEkf3yeeddCCnw",
-  "model": "gemini-3-flash-preview",
+  "apiKey": "",
+  "apiKeys": {
+    "gemini": "AQ.Ab8RN6I4xPpUj_lUgNnPwUu6A0-cxkoWJaRKkEkf3yeeddCCnw",
+    "openai": "",
+    "anthropic": "",
+    "kimi": ""
+  },
+  "model": "gemini-3.1",
   "ollamaUrl": "http://localhost:11434",
   "userName": "H'",
+  "limits": {
+    "dailyRequestLimit": 40,
+    "dailyBudgetUsd": 2,
+    "fallbackToGemini": true
+  },
   "ngrokToken": "",
   "ngrokDomain": ""
 }

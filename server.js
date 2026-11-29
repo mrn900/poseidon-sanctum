@@ -966,12 +966,13 @@ settings.limits = Object.assign({}, DEFAULT_SETTINGS.limits, settings.limits || 
 
 let usageStore = load(FILES.usage, {});
 
-function getProviderKey(provider) {
+function getApiKeyForProvider(provider) {
   const p = provider || settings.provider || 'gemini';
   if (p === 'ollama') return 'local';
   const stored = (settings.apiKeys && settings.apiKeys[p]) || '';
   if (stored) return stored;
   if (p === settings.provider && settings.apiKey) return settings.apiKey;
+  if (p === 'gemini' && settings.apiKey) return settings.apiKey;
   return '';
 }
 
@@ -1563,12 +1564,12 @@ async function llmFreeFallback({ system, messages, json = false, maxTokens = 204
 // ---------------------------------------------------------------- LLM
 async function llm({ system, messages, json = false, maxTokens = 2048, tier = 'background', providerOverride = '' }) {
   let provider = providerOverride || settings.provider || 'gemini';
-  let key = getProviderKey(provider);
+  let key = getApiKeyForProvider(provider);
   const limCheck = checkUsageLimit(provider);
   if (!limCheck.ok) {
-    if (settings.limits?.fallbackToGemini && getProviderKey('gemini')) {
+    if (settings.limits?.fallbackToGemini && getApiKeyForProvider('gemini')) {
       provider = 'gemini';
-      key = getProviderKey('gemini');
+      key = getApiKeyForProvider('gemini');
     } else {
       throw new Error(limCheck.reason);
     }
@@ -2412,7 +2413,7 @@ async function chatStream(message, res, images = []) {
   });
 
   let provider = settings.provider || 'gemini';
-  let key = getProviderKey(provider);
+  let key = getApiKeyForProvider(provider);
   let activeModel = settings.model || DEFAULT_MODELS[provider];
   let fullReply = '';
   let fullThought = '';
@@ -2420,10 +2421,10 @@ async function chatStream(message, res, images = []) {
 
   const limCheck = checkUsageLimit(provider);
   if (!limCheck.ok) {
-    if (settings.limits?.fallbackToGemini && getProviderKey('gemini')) {
+    if (settings.limits?.fallbackToGemini && getApiKeyForProvider('gemini')) {
       res.write(`data: ${JSON.stringify({ notice: `${limCheck.reason} Switched to Gemini automatically.` })}\n\n`);
       provider = 'gemini';
-      key = getProviderKey('gemini');
+      key = getApiKeyForProvider('gemini');
       activeModel = DEFAULT_MODELS.gemini;
     } else {
       res.write(`data: ${JSON.stringify({ error: limCheck.reason })}\n\n`);
@@ -2667,8 +2668,9 @@ async function chatStream(message, res, images = []) {
   }
 
   if (!fullReply || !fullReply.trim()) {
-    fullReply = "I hear you clearly, Henri. Stand firm in your sovereignty, guard your energy against every distraction or trap, and lead with royal authority.";
-    res.write(`data: ${JSON.stringify({ text: fullReply })}\n\n`);
+    res.write(`data: ${JSON.stringify({ error: `Could not get a response from ${provider} (${activeModel}). Check your API key or switch engine in Settings.` })}\n\n`);
+    res.end();
+    return;
   }
 
   if (fullReply && fullReply.trim()) {
@@ -3133,7 +3135,7 @@ function body(req) {
 const publicSettings = () => {
   const mask = k => (k ? '••••' + k.slice(-4) : '');
   const ak = settings.apiKeys || {};
-  const activeKey = getProviderKey(settings.provider);
+  const activeKey = getApiKeyForProvider(settings.provider);
   return {
     ...settings,
     apiKey: mask(activeKey),
@@ -4269,7 +4271,7 @@ Return strict JSON:
           const p = settings.provider || 'gemini';
           if (p !== 'ollama') settings.apiKeys[p] = b.apiKey.trim();
         }
-        settings.apiKey = getProviderKey(settings.provider) === 'local' ? '' : getProviderKey(settings.provider);
+        settings.apiKey = getApiKeyForProvider(settings.provider) === 'local' ? '' : getApiKeyForProvider(settings.provider);
         if (b.limits && typeof b.limits === 'object') {
           settings.limits = {
             dailyRequestLimit: Math.max(0, Number(b.limits.dailyRequestLimit ?? settings.limits?.dailyRequestLimit ?? 40)),
