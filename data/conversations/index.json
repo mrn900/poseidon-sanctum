@@ -1,5 +1,19 @@
 [
   {
+    "id": "chat_1795956461843",
+    "title": "New Conversation",
+    "createdAt": "2026-11-29",
+    "updatedAt": "2026-11-27",
+    "lastActiveTs": 1795793227981,
+    "lastUserTs": 1795793147695,
+    "messageCount": 180,
+    "month": "2026-11",
+    "archived": false,
+    "archivedAt": null,
+    "folderPath": "/Users/h/poseidon/data/conversations/chat_1795956461843",
+    "preview": "P's dad remaining silent at the beginning was not passive agreement. That silence was a calculated assessment. A man who"
+  },
+  {
     "id": "main",
     "title": "Crucible in Zimbabwe",
     "createdAt": "2026-10-12",
