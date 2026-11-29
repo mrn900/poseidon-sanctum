@@ -7,9 +7,9 @@ const dstDir = '/Users/h/.poseidon-gh';
 
 // 1. Copy all images, css, and static assets
 const filesToCopy = [
-  'style.css', 'theme.css', 'apple-touch-icon.png', 'apple-touch-icon-180x180.png',
+  'style.css', 'theme.css', 'makeover.css', 'apple-touch-icon.png', 'apple-touch-icon-180x180.png',
   'apple-touch-icon-152x152.png', 'apple-touch-icon-120x120.png', 'apple-touch-icon-precomposed.png',
-  'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.png', 'icon.svg'
+  'sanctuary.js', 'nlt.json', 'lexicon.json', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.png', 'icon.svg'
 ];
 
 for (const f of filesToCopy) {
@@ -17,6 +17,16 @@ for (const f of filesToCopy) {
   const d = path.join(dstDir, f);
   if (fs.existsSync(s)) {
     fs.copyFileSync(s, d);
+  }
+}
+
+// 1b. Copy bundled Uber Move fonts
+const fontsSrc = path.join(srcDir, 'fonts');
+const fontsDst = path.join(dstDir, 'fonts');
+if (fs.existsSync(fontsSrc)) {
+  fs.mkdirSync(fontsDst, { recursive: true });
+  for (const ff of fs.readdirSync(fontsSrc)) {
+    fs.copyFileSync(path.join(fontsSrc, ff), path.join(fontsDst, ff));
   }
 }
 
@@ -45,19 +55,21 @@ let indexHtml = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
 indexHtml = indexHtml
   .replace(/href="(\.|\/)?\/style\.css[^"]*"/g, `href="./style.css?v=${vStamp}"`)
   .replace(/href="(\.|\/)?\/theme\.css[^"]*"/g, `href="./theme.css?v=${vStamp}"`)
+  .replace(/href="(\.|\/)?\/makeover\.css[^"]*"/g, `href="./makeover.css?v=${vStamp}"`)
   .replace(/href="(\.\/|\/)?(manifest\.json|favicon\.ico|favicon\.png|icon-192\.png|icon-512\.png|apple-touch-icon[^"]*)"/g, (_, _p, fname) => {
     const clean = fname.split('?')[0];
     return `href="/poseidon/${clean}?v=${vStamp}"`;
   })
   .replace(/content="https:\/\/mrn900\.github\.io\/poseidon\/apple-touch-icon\.png[^"]*"/g, `content="https://mrn900.github.io/poseidon/apple-touch-icon.png?v=${vStamp}"`)
   .replace(/src="(\.|\/)?\/app\.js[^"]*"/g, `src="./app.js?v=${vStamp}"`)
+  .replace(/src="(\.|\/)?\/sanctuary\.js[^"]*"/g, `src="./sanctuary.js?v=${vStamp}"`)
   .replace(/src="\/(icon-192\.png|icon-512\.png|apple-touch-icon[^"]*)"/g, 'src="./$1"');
 fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v33';");
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v35';");
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 
 // 5b. Copy beacon.json if present
@@ -79,6 +91,7 @@ if (!stateObj) {
 if (stateObj.settings) {
   stateObj.settings.directKey = '';
   stateObj.settings.apiKey = '';
+  stateObj.settings.apiKeys = { gemini: '', openai: '', anthropic: '', kimi: '' };
 }
 fs.writeFileSync(path.join(srcDir, 'data_state.json'), JSON.stringify(stateObj));
 fs.writeFileSync(path.join(dstDir, 'data_state.json'), JSON.stringify(stateObj));

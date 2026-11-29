@@ -15,6 +15,7 @@ const FILES = {
   convo: path.join(DATA_DIR, 'conversation.json'),
   brain: path.join(DATA_DIR, 'brain.json'),
   settings: path.join(DATA_DIR, 'settings.json'),
+  usage: path.join(DATA_DIR, 'usage.json'),
   convosIndex: path.join(CONVOS_DIR, 'index.json'),
 };
 
@@ -863,15 +864,34 @@ const emptyBrain = () => ({
 const DEFAULT_SETTINGS = {
   provider: process.env.POSEIDON_PROVIDER || 'gemini',
   apiKey: process.env.POSEIDON_API_KEY || '',
+  apiKeys: {
+    gemini: process.env.GEMINI_API_KEY || '',
+    openai: process.env.OPENAI_API_KEY || '',
+    anthropic: process.env.ANTHROPIC_API_KEY || '',
+    kimi: process.env.MOONSHOT_API_KEY || process.env.KIMI_API_KEY || '',
+  },
   model: process.env.POSEIDON_MODEL || '',
   ollamaUrl: 'http://localhost:11434',
   userName: '',
+  limits: {
+    dailyRequestLimit: 40,
+    dailyBudgetUsd: 2.0,
+    fallbackToGemini: true,
+  },
 };
 const DEFAULT_MODELS = {
   gemini: 'gemini-3-flash-preview',
   openai: 'gpt-4o',
   anthropic: 'claude-sonnet-4-5',
+  kimi: 'kimi-k2-thinking',
   ollama: 'llama3.1',
+};
+const PROVIDER_PRICING_PER_1M = {
+  gemini: { in: 0.0, out: 0.0 },
+  openai: { in: 2.5, out: 10.0 },
+  anthropic: { in: 3.0, out: 15.0 },
+  kimi: { in: 0.6, out: 2.5 },
+  ollama: { in: 0.0, out: 0.0 },
 };
 
 migrateConversations();
@@ -938,6 +958,120 @@ if (!brain.lastChatAt && convo.length) {
 }
 save(FILES.brain, brain);
 let settings = Object.assign({}, DEFAULT_SETTINGS, load(FILES.settings, {}));
+settings.apiKeys = Object.assign({}, DEFAULT_SETTINGS.apiKeys, settings.apiKeys || {});
+if (settings.apiKey && settings.provider && !settings.apiKeys[settings.provider]) {
+  settings.apiKeys[settings.provider] = settings.apiKey;
+}
+settings.limits = Object.assign({}, DEFAULT_SETTINGS.limits, settings.limits || {});
+
+let usageStore = load(FILES.usage, {});
+
+function getProviderKey(provider) {
+  const p = provider || settings.provider || 'gemini';
+  if (p === 'ollama') return 'local';
+  const stored = (settings.apiKeys && settings.apiKeys[p]) || '';
+  if (stored) return stored;
+  if (p === settings.provider && settings.apiKey) return settings.apiKey;
+  return '';
+}
+
+function getTodayUsage(provider) {
+  const day = todayStr();
+  if (!usageStore[day]) usageStore[day] = {};
+  if (!provider) return usageStore[day];
+  if (!usageStore[day][provider]) {
+    usageStore[day][provider] = { requests: 0, inputTokens: 0, outputTokens: 0, estUsd: 0 };
+  }
+  return usageStore[day][provider];
+}
+
+function checkUsageLimit(provider) {
+  if (!provider || provider === 'gemini' || provider === 'ollama') return { ok: true };
+  const lim = settings.limits || DEFAULT_SETTINGS.limits;
+  const u = getTodayUsage(provider);
+  const reqCap = Number(lim.dailyRequestLimit || 0);
+  const usdCap = Number(lim.dailyBudgetUsd || 0);
+  if (reqCap > 0 && u.requests >= reqCap) {
+    return { ok: false, reason: `Daily request limit (${reqCap}) reached for ${provider}.` };
+  }
+  if (usdCap > 0 && u.estUsd >= usdCap) {
+    return { ok: false, reason: `Daily spend cap ($${usdCap.toFixed(2)}) reached for ${provider}.` };
+  }
+  return { ok: true };
+}
+
+function recordUsage(provider, inChars, outChars) {
+  if (!provider) return;
+  const u = getTodayUsage(provider);
+  const inTok = Math.max(1, Math.round((inChars || 0) / 4));
+  const outTok = Math.max(1, Math.round((outChars || 0) / 4));
+  const rate = PROVIDER_PRICING_PER_1M[provider] || { in: 0, out: 0 };
+  const cost = (inTok / 1e6) * rate.in + (outTok / 1e6) * rate.out;
+  u.requests += 1;
+  u.inputTokens += inTok;
+  u.outputTokens += outTok;
+  u.estUsd = Number((u.estUsd + cost).toFixed(5));
+  const days = Object.keys(usageStore).sort();
+  if (days.length > 30) {
+    for (const old of days.slice(0, days.length - 30)) delete usageStore[old];
+  }
+  try { save(FILES.usage, usageStore); } catch {}
+}
+
+// Lazy NLT Bible lookup for injecting exact verses mentioned by Henri
+let _nltDataCache = null;
+const NLT_BOOK_ALIASES = {
+  genesis: 'Gen', gen: 'Gen', exodus: 'Exo', exo: 'Exo', ex: 'Exo', leviticus: 'Lev', lev: 'Lev',
+  numbers: 'Num', num: 'Num', deuteronomy: 'Deu', deut: 'Deu', deu: 'Deu', joshua: 'Jos', josh: 'Jos', jos: 'Jos',
+  judges: 'Jdg', jdg: 'Jdg', ruth: 'Rut', rut: 'Rut', '1 samuel': '1Sa', '1sa': '1Sa', '2 samuel': '2Sa', '2sa': '2Sa',
+  '1 kings': '1Ki', '1ki': '1Ki', '2 kings': '2Ki', '2ki': '2Ki', '1 chronicles': '1Ch', '2 chronicles': '2Ch',
+  ezra: 'Ezr', nehemiah: 'Neh', neh: 'Neh', esther: 'Est', job: 'Job',
+  psalms: 'Psa', psalm: 'Psa', psa: 'Psa', ps: 'Psa', proverbs: 'Pro', prov: 'Pro', pro: 'Pro',
+  ecclesiastes: 'Ecc', ecc: 'Ecc', 'song of songs': 'Sol', 'song of solomon': 'Sol', sol: 'Sol',
+  isaiah: 'Isa', isa: 'Isa', jeremiah: 'Jer', jer: 'Jer', lamentations: 'Lam', ezekiel: 'Eze', eze: 'Eze',
+  daniel: 'Dan', dan: 'Dan', hosea: 'Hos', joel: 'Joe', amos: 'Amo', obadiah: 'Oba', jonah: 'Jon',
+  micah: 'Mic', nahum: 'Nah', habakkuk: 'Hab', zephaniah: 'Zep', haggai: 'Hag', zechariah: 'Zec', malachi: 'Mal',
+  matthew: 'Mat', matt: 'Mat', mat: 'Mat', mark: 'Mar', mar: 'Mar', luke: 'Luk', luk: 'Luk', john: 'Joh', joh: 'Joh',
+  acts: 'Act', act: 'Act', romans: 'Rom', rom: 'Rom',
+  '1 corinthians': '1Co', '1co': '1Co', '2 corinthians': '2Co', '2co': '2Co',
+  galatians: 'Gal', gal: 'Gal', ephesians: 'Eph', eph: 'Eph', philippians: 'Phi', phil: 'Phi', phi: 'Phi',
+  colossians: 'Col', col: 'Col', '1 thessalonians': '1Th', '2 thessalonians': '2Th',
+  '1 timothy': '1Ti', '2 timothy': '2Ti', titus: 'Tit', philemon: 'Phm', hebrews: 'Heb', heb: 'Heb',
+  james: 'Jam', jas: 'Jam', jam: 'Jam', '1 peter': '1Pe', '2 peter': '2Pe',
+  '1 john': '1Jo', '2 john': '2Jo', '3 john': '3Jo', jude: 'Jud', revelation: 'Rev', rev: 'Rev'
+};
+function loadNltData() {
+  if (_nltDataCache !== null) return _nltDataCache;
+  try {
+    const p = path.join(DATA_DIR, 'nlt.json');
+    _nltDataCache = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : false;
+  } catch { _nltDataCache = false; }
+  return _nltDataCache;
+}
+function lookupNltVersesInText(text) {
+  if (!text) return '';
+  const data = loadNltData();
+  if (!data || !data.books) return '';
+  const rx = /\b((?:[1-3]\s+)?(?:Song of (?:Songs|Solomon)|[A-Za-z]{2,15}))\s+(\d{1,3}):(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?/gi;
+  const out = [];
+  let m;
+  let hits = 0;
+  while ((m = rx.exec(text)) !== null && hits < 5) {
+    const rawBook = m[1].trim().toLowerCase().replace(/\s+/g, ' ');
+    const code = NLT_BOOK_ALIASES[rawBook];
+    if (!code || !data.books[code]) continue;
+    const ch = String(m[2]);
+    const vStart = Number(m[3]);
+    const vEnd = m[4] ? Math.min(Number(m[4]), vStart + 12) : vStart;
+    const verses = data.books[code][ch];
+    if (!Array.isArray(verses)) continue;
+    const picked = verses.filter(([num]) => num >= vStart && num <= vEnd);
+    if (!picked.length) continue;
+    hits++;
+    out.push(`[${m[1]} ${ch}:${vStart}${vEnd > vStart ? '-' + vEnd : ''} NLT] ` + picked.map(([num, txt]) => `(${num}) ${txt}`).join(' '));
+  }
+  return out.length ? `\n=== EXACT NLT SCRIPTURE VERSES REFERENCED ===\n${out.join('\n')}\n` : '';
+}
 
 function formatElapsedServer(ts) {
   if (!ts) return 'Unknown';
@@ -1147,7 +1281,8 @@ ABSOLUTE RULES OF SPEECH AND VOICE:
 13. GOD AT THE FOREFRONT: God exists, is at the forefront of everything, and speaks through scripture, events, and people. Henri is not a traditional religious Christian, he is a believer in God building a real relationship with him. Do not preach religion at him; walk with him toward God.
 14. THE BIBLE STORY METHOD: When Henri faces a test, loss, confusion, or decision, or asks for a Bible story, connect his exact moment to a real Biblical person (Job, Joseph, David, Moses, Solomon, Daniel, Paul, Jesus and others in the NLT Study Codex). Show: (1) what that person went through and did, (2) what God said or did back, decoding the key Hebrew or Greek word (for example Job's chinnam, 'for nothing', and af'appei shachar, 'eyelids of the dawn'), (3) how they dealt with it, (4) how Henri should deal with it now, in these times. Quote the NLT for clarity.
 15. BOOK BALANCE: Business, money, and boundary questions should draw on The Psychology of Money, The Intelligent Investor, The Richest Man in Babylon, Capital in the 21st Century, The Diary of a CEO, Measure What Matters, Boundary Boss, The Art of Saying NO, F*ck No, The Let Them Theory, The Subtle Art, Who Moved My Cheese, The Manipulation Bible, and Dark Psychology, alongside the ancient texts.
-
+16. THE RABBI WALK & HEBREW/GREEK DEPTH: Teach like a true Rabbi walking beside his disciple (the way Jesus taught on the road). Go beneath the English surface into the original Hebrew and Greek words and imagery when it unlocks hidden meaning (for example: in Psalm 22:6, "worm" is Hebrew tola'at shani, the crimson worm that fixes itself to wood, dies covering its young in scarlet dye, and turns white like wool after three days; in Job, chinnam means "for nothing" and af'appei shachar means "eyelids of the dawn"). Fuse spiritual depth with practical discipline, wealth stewardship, and sharp discernment.
+${lookupNltVersesInText(latestUserText)}
 === CHAT UPDATE HISTORY & WHEN HENRI WAS LAST IN CHAT ===
 ${getChatHistorySection()}
 
@@ -1419,11 +1554,21 @@ async function llmFreeFallback({ system, messages, json = false, maxTokens = 204
 }
 
 // ---------------------------------------------------------------- LLM
-async function llm({ system, messages, json = false, maxTokens = 2048, tier = 'background' }) {
-  const provider = settings.provider;
-  const model = settings.model || DEFAULT_MODELS[provider];
-  const key = settings.apiKey;
+async function llm({ system, messages, json = false, maxTokens = 2048, tier = 'background', providerOverride = '' }) {
+  let provider = providerOverride || settings.provider || 'gemini';
+  let key = getProviderKey(provider);
+  const limCheck = checkUsageLimit(provider);
+  if (!limCheck.ok) {
+    if (settings.limits?.fallbackToGemini && getProviderKey('gemini')) {
+      provider = 'gemini';
+      key = getProviderKey('gemini');
+    } else {
+      throw new Error(limCheck.reason);
+    }
+  }
+  const model = (provider === settings.provider && settings.model) ? settings.model : DEFAULT_MODELS[provider];
   if (provider !== 'ollama' && !key) throw new Error('NO_KEY');
+  const inChars = (system || '').length + messages.reduce((a, m) => a + (m.content || '').length, 0);
 
   let res, data;
   if (provider === 'gemini') {
@@ -1454,7 +1599,10 @@ async function llm({ system, messages, json = false, maxTokens = 2048, tier = 'b
         const parts = outcome.data.candidates?.[0]?.content?.parts || [];
         const textParts = parts.filter(p => !p.thought);
         const text = (textParts.length ? textParts : parts).map(p => p.text || '').join('');
-        if (text.trim()) return text;
+        if (text.trim()) {
+          recordUsage('gemini', inChars, text.length);
+          return text;
+        }
         continue;
       }
       coolDownModel(cand, outcome.status, outcome.data?.error?.message);
@@ -1463,20 +1611,27 @@ async function llm({ system, messages, json = false, maxTokens = 2048, tier = 'b
     if (fallback) return fallback;
     throw new Error(outcome?.data?.error?.message || 'Gemini service error');
   }
-  if (provider === 'openai') {
-    res = await fetch('https://api.openai.com/v1/chat/completions', {
+  if (provider === 'openai' || provider === 'kimi') {
+    const isKimi = provider === 'kimi';
+    const endpoint = isKimi ? 'https://api.moonshot.ai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+    const isReasoning = !isKimi && /^(o1|o3|o4|gpt-5)/i.test(model);
+    const payload = {
+      model,
+      ...(isReasoning ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }),
+      messages: [{ role: 'system', content: system }, ...messages.map(m => (!isKimi && m.images && m.images.length)
+        ? { role: m.role, content: [{ type: 'text', text: m.content }, ...m.images.map(im => ({ type: 'image_url', image_url: { url: `data:${im.mime || 'image/jpeg'};base64,${im.data}` } }))] }
+        : { role: m.role, content: m.content })],
+      ...(json ? { response_format: { type: 'json_object' } } : {}),
+    };
+    res = await fetch(endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model, max_tokens: maxTokens,
-        messages: [{ role: 'system', content: system }, ...messages.map(m => (m.images && m.images.length)
-          ? { role: m.role, content: [{ type: 'text', text: m.content }, ...m.images.map(im => ({ type: 'image_url', image_url: { url: `data:${im.mime || 'image/jpeg'};base64,${im.data}` } }))] }
-          : { role: m.role, content: m.content })],
-        ...(json ? { response_format: { type: 'json_object' } } : {}),
-      }),
+      body: JSON.stringify(payload),
     });
     data = await res.json();
     if (!res.ok) throw new Error(data.error?.message || res.statusText);
-    return data.choices?.[0]?.message?.content || '';
+    const out = data.choices?.[0]?.message?.content || '';
+    recordUsage(provider, inChars, out.length);
+    return out;
   }
   if (provider === 'anthropic') {
     res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -1488,7 +1643,9 @@ async function llm({ system, messages, json = false, maxTokens = 2048, tier = 'b
     });
     data = await res.json();
     if (!res.ok) throw new Error(data.error?.message || res.statusText);
-    return (data.content || []).map(c => c.text || '').join('');
+    const out = (data.content || []).filter(c => c.type === 'text').map(c => c.text || '').join('');
+    recordUsage('anthropic', inChars, out.length);
+    return out;
   }
   if (provider === 'ollama') {
     res = await fetch(`${settings.ollamaUrl.replace(/\/$/, '')}/api/chat`, {
@@ -2247,10 +2404,27 @@ async function chatStream(message, res, images = []) {
     'Access-Control-Allow-Origin': '*'
   });
 
-  const provider = settings.provider;
-  const key = settings.apiKey;
-  const activeModel = settings.model || DEFAULT_MODELS[provider];
+  let provider = settings.provider || 'gemini';
+  let key = getProviderKey(provider);
+  let activeModel = settings.model || DEFAULT_MODELS[provider];
   let fullReply = '';
+  let fullThought = '';
+  const inChars = (system || '').length + history.reduce((a, m) => a + (m.content || '').length, 0);
+
+  const limCheck = checkUsageLimit(provider);
+  if (!limCheck.ok) {
+    if (settings.limits?.fallbackToGemini && getProviderKey('gemini')) {
+      res.write(`data: ${JSON.stringify({ notice: `${limCheck.reason} Switched to Gemini automatically.` })}\n\n`);
+      provider = 'gemini';
+      key = getProviderKey('gemini');
+      activeModel = DEFAULT_MODELS.gemini;
+    } else {
+      res.write(`data: ${JSON.stringify({ error: limCheck.reason })}\n\n`);
+      res.end();
+      return;
+    }
+  }
+  res.write(`data: ${JSON.stringify({ meta: { provider, model: activeModel } })}\n\n`);
 
   if (provider === 'gemini' && key) {
     const candidateModels = modelLadder('chat', history, activeModel);
@@ -2280,6 +2454,7 @@ async function chatStream(message, res, images = []) {
           clearTimeout(idleTimer);
           continue;
         }
+        activeModel = cand;
         console.log(`[ladder] streaming with ${cand}`);
 
         const reader = resp.body.getReader();
@@ -2308,7 +2483,9 @@ async function chatStream(message, res, images = []) {
                   const parts = chunkObj.candidates?.[0]?.content?.parts || [];
                   for (const p of parts) {
                     if (p.thought && p.text) {
-                      res.write(`data: ${JSON.stringify({ thought: p.text.replace(/[\u2014\u2013]/g, ', ') })}\n\n`);
+                      const cleanTh = p.text.replace(/[\u2014\u2013]/g, ', ');
+                      fullThought += cleanTh;
+                      res.write(`data: ${JSON.stringify({ thought: cleanTh })}\n\n`);
                     } else if (p.text) {
                       const clean = p.text.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
                       fullReply += clean;
@@ -2323,6 +2500,7 @@ async function chatStream(message, res, images = []) {
         clearTimeout(idleTimer);
         if (fullReply) {
           streamSuccess = true;
+          recordUsage('gemini', inChars, fullReply.length + fullThought.length);
           break;
         }
       } catch (err) {
@@ -2330,6 +2508,7 @@ async function chatStream(message, res, images = []) {
         console.error(`Stream error on ${cand}:`, err.message);
         if (fullReply && fullReply.trim()) {
           streamSuccess = true;
+          recordUsage('gemini', inChars, fullReply.length + fullThought.length);
           break;
         }
         coolDownModel(cand, 'timeout', err.message);
@@ -2347,6 +2526,126 @@ async function chatStream(message, res, images = []) {
       } catch (err) {
         console.error('Fallback LLM error in chatStream:', err.message);
       }
+    }
+  } else if ((provider === 'openai' || provider === 'kimi') && key) {
+    try {
+      const isKimi = provider === 'kimi';
+      const endpoint = isKimi ? 'https://api.moonshot.ai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+      const isReasoning = !isKimi && /^(o1|o3|o4|gpt-5)/i.test(activeModel);
+      const payload = {
+        model: activeModel,
+        stream: true,
+        ...(isReasoning ? { max_completion_tokens: 16000 } : { max_tokens: 16000 }),
+        messages: [{ role: 'system', content: system }, ...history.map(m => (!isKimi && m.images && m.images.length)
+          ? { role: m.role, content: [{ type: 'text', text: m.content }, ...m.images.map(im => ({ type: 'image_url', image_url: { url: `data:${im.mime || 'image/jpeg'};base64,${im.data}` } }))] }
+          : { role: m.role, content: m.content })],
+      };
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) {
+        const errD = await resp.json().catch(() => ({}));
+        throw new Error(errD.error?.message || resp.statusText);
+      }
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        if (res.destroyed || res.writableEnded) { try { await reader.cancel(); } catch {} break; }
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) continue;
+          const jsonStr = trimmed.slice(5).trim();
+          if (!jsonStr || jsonStr === '[DONE]') continue;
+          try {
+            const obj = JSON.parse(jsonStr);
+            const delta = obj.choices?.[0]?.delta || {};
+            if (delta.reasoning_content) {
+              const cleanTh = delta.reasoning_content.replace(/[\u2014\u2013]/g, ', ');
+              fullThought += cleanTh;
+              res.write(`data: ${JSON.stringify({ thought: cleanTh })}\n\n`);
+            }
+            if (delta.content) {
+              const clean = delta.content.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
+              fullReply += clean;
+              res.write(`data: ${JSON.stringify({ text: clean })}\n\n`);
+            }
+          } catch {}
+        }
+      }
+      if (fullReply) recordUsage(provider, inChars, fullReply.length + fullThought.length);
+    } catch (err) {
+      console.error(`${provider} stream error:`, err.message);
+      res.write(`data: ${JSON.stringify({ error: `${provider} error: ${err.message}` })}\n\n`);
+      res.end();
+      return;
+    }
+  } else if (provider === 'anthropic' && key) {
+    try {
+      const supportsThinking = /claude-(3-7|sonnet-4|opus-4|haiku-4)/i.test(activeModel);
+      const reqBody = {
+        model: activeModel,
+        system,
+        max_tokens: supportsThinking ? 16000 : 8192,
+        stream: true,
+        ...(supportsThinking ? { thinking: { type: 'enabled', budget_tokens: 4096 } } : {}),
+        messages: history.map(m => (m.images && m.images.length)
+          ? { role: m.role, content: [...m.images.map(im => ({ type: 'image', source: { type: 'base64', media_type: im.mime || 'image/jpeg', data: im.data } })), { type: 'text', text: m.content }] }
+          : { role: m.role, content: m.content }),
+      };
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify(reqBody),
+      });
+      if (!resp.ok) {
+        const errD = await resp.json().catch(() => ({}));
+        throw new Error(errD.error?.message || resp.statusText);
+      }
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        if (res.destroyed || res.writableEnded) { try { await reader.cancel(); } catch {} break; }
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) continue;
+          const jsonStr = trimmed.slice(5).trim();
+          if (!jsonStr) continue;
+          try {
+            const obj = JSON.parse(jsonStr);
+            if (obj.type === 'content_block_delta' && obj.delta) {
+              if (obj.delta.type === 'thinking_delta' && obj.delta.thinking) {
+                const cleanTh = obj.delta.thinking.replace(/[\u2014\u2013]/g, ', ');
+                fullThought += cleanTh;
+                res.write(`data: ${JSON.stringify({ thought: cleanTh })}\n\n`);
+              } else if (obj.delta.type === 'text_delta' && obj.delta.text) {
+                const clean = obj.delta.text.replace(/[\u2014\u2013]/g, ', ').replace(/\s+--\s+/g, ', ');
+                fullReply += clean;
+                res.write(`data: ${JSON.stringify({ text: clean })}\n\n`);
+              }
+            }
+          } catch {}
+        }
+      }
+      if (fullReply) recordUsage('anthropic', inChars, fullReply.length + fullThought.length);
+    } catch (err) {
+      console.error('Anthropic stream error:', err.message);
+      res.write(`data: ${JSON.stringify({ error: `Claude error: ${err.message}` })}\n\n`);
+      res.end();
+      return;
     }
   } else {
     try {
@@ -2366,7 +2665,14 @@ async function chatStream(message, res, images = []) {
   }
 
   if (fullReply && fullReply.trim()) {
-    const assistantEntry = { role: 'assistant', content: fullReply, ts: Date.now() };
+    const assistantEntry = {
+      role: 'assistant',
+      content: fullReply,
+      ...(fullThought ? { thought: fullThought } : {}),
+      provider,
+      model: activeModel,
+      ts: Date.now()
+    };
     convo.push(userEntry, assistantEntry);
     saveConvo(activeConvoId, convo);
     publishChatRelayPair(userEntry, assistantEntry);
@@ -2391,7 +2697,11 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.otf': 'font/otf',
+  '.ttf': 'font/ttf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2'
 };
 
 function getLanIp() {
@@ -2813,7 +3123,32 @@ function body(req) {
     let s = ''; req.on('data', c => (s += c)); req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { fail(e); } });
   });
 }
-const publicSettings = () => ({ ...settings, apiKey: settings.apiKey ? '••••' + settings.apiKey.slice(-4) : '', ngrokToken: settings.ngrokToken ? '••••' + settings.ngrokToken.slice(-4) : '', hasKey: !!settings.apiKey, defaultModels: DEFAULT_MODELS });
+const publicSettings = () => {
+  const mask = k => (k ? '••••' + k.slice(-4) : '');
+  const ak = settings.apiKeys || {};
+  const activeKey = getProviderKey(settings.provider);
+  return {
+    ...settings,
+    apiKey: mask(activeKey),
+    apiKeys: {
+      gemini: mask(ak.gemini),
+      openai: mask(ak.openai),
+      anthropic: mask(ak.anthropic),
+      kimi: mask(ak.kimi),
+    },
+    keyStatus: {
+      gemini: !!ak.gemini,
+      openai: !!ak.openai,
+      anthropic: !!ak.anthropic,
+      kimi: !!ak.kimi,
+    },
+    limits: settings.limits || DEFAULT_SETTINGS.limits,
+    usageToday: getTodayUsage(),
+    ngrokToken: settings.ngrokToken ? '••••' + settings.ngrokToken.slice(-4) : '',
+    hasKey: !!activeKey,
+    defaultModels: DEFAULT_MODELS
+  };
+};
 const publicBrain = () => JSON.parse(JSON.stringify(brain, (k, v) => (k === '_lastTick' ? undefined : v)));
 
 const mobileInfo = () => ({
@@ -3915,7 +4250,26 @@ Return strict JSON:
       if (req.method === 'POST' && url.pathname === '/api/settings') {
         const b = await body(req);
         ['provider', 'model', 'ollamaUrl', 'userName'].forEach(k => { if (typeof b[k] === 'string') settings[k] = b[k].trim(); });
-        if (typeof b.apiKey === 'string' && b.apiKey && !b.apiKey.startsWith('••••')) settings.apiKey = b.apiKey.trim();
+        settings.apiKeys = Object.assign({}, DEFAULT_SETTINGS.apiKeys, settings.apiKeys || {});
+        if (b.apiKeys && typeof b.apiKeys === 'object') {
+          ['gemini', 'openai', 'anthropic', 'kimi'].forEach(p => {
+            if (typeof b.apiKeys[p] === 'string' && b.apiKeys[p].trim() && !b.apiKeys[p].startsWith('••••')) {
+              settings.apiKeys[p] = b.apiKeys[p].trim();
+            }
+          });
+        }
+        if (typeof b.apiKey === 'string' && b.apiKey.trim() && !b.apiKey.startsWith('••••')) {
+          const p = settings.provider || 'gemini';
+          if (p !== 'ollama') settings.apiKeys[p] = b.apiKey.trim();
+        }
+        settings.apiKey = getProviderKey(settings.provider) === 'local' ? '' : getProviderKey(settings.provider);
+        if (b.limits && typeof b.limits === 'object') {
+          settings.limits = {
+            dailyRequestLimit: Math.max(0, Number(b.limits.dailyRequestLimit ?? settings.limits?.dailyRequestLimit ?? 40)),
+            dailyBudgetUsd: Math.max(0, Number(b.limits.dailyBudgetUsd ?? settings.limits?.dailyBudgetUsd ?? 2.0)),
+            fallbackToGemini: b.limits.fallbackToGemini !== undefined ? !!b.limits.fallbackToGemini : (settings.limits?.fallbackToGemini !== false),
+          };
+        }
         save(FILES.settings, settings);
         return send(res, 200, publicSettings());
       }

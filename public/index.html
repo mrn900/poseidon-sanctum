@@ -10,11 +10,11 @@
   <meta name="apple-mobile-web-app-title" content="Poseidon" />
   <meta name="application-name" content="Poseidon" />
   <meta name="theme-color" content="#060d14" />
-  <meta name="description" content="Poseidon: Spiritual brother, mentor, 36-book codex, dreams and diary." />
+  <meta name="description" content="Poseidon: Spiritual brother, Rabbi mentor, 51-book Codex, NLT Bible, Hebrew & Greek decoder, dreams and diary." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Poseidon" />
   <meta property="og:site_name" content="Poseidon" />
-  <meta property="og:description" content="Poseidon: Spiritual brother, mentor, 36-book codex, dreams and diary." />
+  <meta property="og:description" content="Poseidon: Spiritual brother, Rabbi mentor, 51-book Codex, NLT Bible, Hebrew & Greek decoder, dreams and diary." />
   <meta property="og:image" content="https://mrn900.github.io/poseidon/apple-touch-icon.png" />
   <meta property="og:image:width" content="180" />
   <meta property="og:image:height" content="180" />
@@ -37,6 +37,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./theme.css" />
+  <link rel="stylesheet" href="./makeover.css?v=35" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -187,6 +188,13 @@
           <span id="headerSubText" class="live"><i class="pulse"></i><span id="liveStatus">Checking last chat activity...</span></span>
         </div>
         <div class="bar-actions">
+          <select id="modelQuickSelect" class="model-quick-select" aria-label="Switch AI engine" title="Switch Poseidon's AI Engine">
+            <option value="gemini">Gemini</option>
+            <option value="openai">ChatGPT</option>
+            <option value="anthropic">Claude</option>
+            <option value="kimi">Kimi K2</option>
+            <option value="ollama">Ollama</option>
+          </select>
           <button id="topSyncBtn" class="pill-btn" type="button" aria-label="Sync Phone Chats" title="Sync Phone & Mac Chats">Sync</button>
           <button id="mobileCodexTopBtn" class="pill-btn" type="button" aria-label="Open Codex">Codex</button>
           <button id="mobileDeepTopBtn" class="pill-btn" type="button" aria-label="Open Mind">Mind</button>
@@ -437,14 +445,16 @@
       </label>
       <label>Intelligence Provider
         <select id="sProvider">
-          <option value="gemini">Google Gemini (Free tier available)</option>
-          <option value="openai">OpenAI (ChatGPT)</option>
-          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="gemini">Google Gemini (Free tier + Thinking)</option>
+          <option value="openai">OpenAI (ChatGPT / GPT-4o / o3)</option>
+          <option value="anthropic">Anthropic (Claude + Extended Thinking)</option>
+          <option value="kimi">Moonshot AI (Kimi K2 Thinking)</option>
           <option value="ollama">Ollama (Offline local model on your Mac)</option>
         </select>
       </label>
-      <label id="keyRow">API Key
-        <input id="sKey" type="password" placeholder="Paste your API key" />
+      <div id="sKeyStatusRow" class="key-status-row"></div>
+      <label id="keyRow">API Key for Selected Provider
+        <input id="sKey" type="password" placeholder="Paste API key (each provider saves separately)" />
         <small id="keyHelp"></small>
       </label>
       <label>Model Override <small>(Leave blank for recommended default)</small>
@@ -453,6 +463,24 @@
       <label id="ollamaRow" class="hidden">Ollama Endpoint URL
         <input id="sOllama" placeholder="http://localhost:11434" />
       </label>
+      <div class="limits-card">
+        <div class="limits-card-head">
+          <strong>Paid API Daily Limits &amp; Spend Guard</strong>
+          <span id="sUsageSummary" class="limits-usage-pill">Today: 0 req · $0.00</span>
+        </div>
+        <div class="limits-grid">
+          <label>Max Paid Requests / Day <small>(0 = off)</small>
+            <input id="sReqLimit" type="number" min="0" step="5" placeholder="40" />
+          </label>
+          <label>Max Spend / Day (USD) <small>(0 = off)</small>
+            <input id="sBudgetUsd" type="number" min="0" step="0.25" placeholder="2.00" />
+          </label>
+        </div>
+        <label class="limits-check">
+          <input id="sFallbackGemini" type="checkbox" checked />
+          <span>Auto-fallback to Gemini when daily limit is hit</span>
+        </label>
+      </div>
       <div class="row" style="justify-content: space-between;">
         <div class="row">
           <button id="settingsVaultTransferBtn" type="button" class="ghost" style="color:var(--teal); border-color:var(--teal-border);">Phone Vault &amp; Sync</button>
@@ -877,5 +905,6 @@
   </div>
 
   <script src="./app.js"></script>
+<script src="./sanctuary.js?v=34"></script>
 </body>
 </html>
