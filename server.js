@@ -3132,6 +3132,144 @@ function body(req) {
     let s = ''; req.on('data', c => (s += c)); req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { fail(e); } });
   });
 }
+const CURATED_MODELS = {
+  gemini: [
+    { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash', tag: 'Free · Thinking' },
+    { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro', tag: 'Deepest' },
+    { id: 'gemini-flash-latest', label: 'Gemini Flash Latest', tag: 'Fast' },
+    { id: 'gemini-pro-latest', label: 'Gemini Pro Latest', tag: 'Pro' },
+    { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', tag: 'Thinking' },
+    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', tag: 'Fast' },
+  ],
+  openai: [
+    { id: 'gpt-4o', label: 'GPT-4o', tag: 'Balanced' },
+    { id: 'gpt-4.1', label: 'GPT-4.1', tag: 'Sharp' },
+    { id: 'o4-mini', label: 'o4-mini', tag: 'Reasoning' },
+    { id: 'o3-mini', label: 'o3-mini', tag: 'Reasoning' },
+    { id: 'gpt-5', label: 'GPT-5', tag: 'Flagship' },
+  ],
+  anthropic: [
+    { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', tag: 'Best Rabbi · Thinking' },
+    { id: 'claude-opus-4-6', label: 'Claude Opus 4.6', tag: 'Deepest · Thinking' },
+    { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', tag: 'Fast' },
+  ],
+  kimi: [
+    { id: 'kimi-k2-thinking', label: 'Kimi K2 Thinking', tag: 'Reasoning' },
+    { id: 'kimi-k2-0905-preview', label: 'Kimi K2 Preview', tag: 'Fast' },
+    { id: 'moonshot-v1-128k', label: 'Moonshot 128K', tag: 'Long Context' },
+  ],
+  ollama: [
+    { id: 'llama3.1', label: 'Llama 3.1 (Local)', tag: 'Offline' },
+  ],
+};
+
+let _liveModelsCache = { ts: 0, data: null };
+
+async function fetchLiveModels(force = false) {
+  if (!force && _liveModelsCache.data && (Date.now() - _liveModelsCache.ts) < 10 * 60 * 1000) {
+    return _liveModelsCache.data;
+  }
+  const result = {
+    gemini: [...CURATED_MODELS.gemini],
+    openai: [...CURATED_MODELS.openai],
+    anthropic: [...CURATED_MODELS.anthropic],
+    kimi: [...CURATED_MODELS.kimi],
+    ollama: [...CURATED_MODELS.ollama],
+    liveFetched: {},
+    updatedAt: new Date().toISOString(),
+  };
+
+  const withTimeout = (url, opts = {}, ms = 6000) => {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(tid));
+  };
+
+  await Promise.allSettled([
+    // 1. Live Gemini models
+    (async () => {
+      const k = getApiKeyForProvider('gemini');
+      if (!k) return;
+      const r = await withTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(k)}`);
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = (d.models || [])
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => {
+          const id = String(m.name || '').replace(/^models\//, '');
+          return { id, label: m.displayName || id, tag: /pro/i.test(id) ? 'Pro' : (/flash/i.test(id) ? 'Fast' : 'Live') };
+        })
+        .filter(m => /^(gemini|gemma)/i.test(m.id) && !/embedding|tts|image|vision|aqa|bisheng/i.test(m.id));
+      if (items.length) {
+        const seen = new Set();
+        const merged = [];
+        for (const m of [...items.reverse(), ...CURATED_MODELS.gemini]) {
+          if (!seen.has(m.id)) { seen.add(m.id); merged.push(m); }
+        }
+        result.gemini = merged.slice(0, 18);
+        result.liveFetched.gemini = true;
+      }
+    })(),
+    // 2. Live OpenAI models
+    (async () => {
+      const k = getApiKeyForProvider('openai');
+      if (!k) return;
+      const r = await withTimeout('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${k}` } });
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = (d.data || [])
+        .map(m => m.id)
+        .filter(id => /^(gpt-5|gpt-4\.1|gpt-4o|o4|o3|o1)/i.test(id) && !/realtime|audio|transcribe|tts|search|image/i.test(id))
+        .sort().reverse()
+        .slice(0, 14)
+        .map(id => ({ id, label: id, tag: /^(o1|o3|o4|gpt-5)/i.test(id) ? 'Reasoning' : 'Chat' }));
+      if (items.length) { result.openai = items; result.liveFetched.openai = true; }
+    })(),
+    // 3. Live Anthropic (Claude) models
+    (async () => {
+      const k = getApiKeyForProvider('anthropic');
+      if (!k) return;
+      const r = await withTimeout('https://api.anthropic.com/v1/models', {
+        headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01' }
+      });
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = (d.data || []).slice(0, 12).map(m => ({
+        id: m.id,
+        label: m.display_name || m.id,
+        tag: /opus/i.test(m.id) ? 'Deepest' : (/sonnet/i.test(m.id) ? 'Thinking' : 'Fast')
+      }));
+      if (items.length) { result.anthropic = items; result.liveFetched.anthropic = true; }
+    })(),
+    // 4. Live Moonshot (Kimi) models
+    (async () => {
+      const k = getApiKeyForProvider('kimi');
+      if (!k) return;
+      const r = await withTimeout('https://api.moonshot.ai/v1/models', { headers: { Authorization: `Bearer ${k}` } });
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = (d.data || []).slice(0, 12).map(m => ({
+        id: m.id,
+        label: m.id,
+        tag: /thinking/i.test(m.id) ? 'Thinking' : 'Kimi'
+      }));
+      if (items.length) { result.kimi = items; result.liveFetched.kimi = true; }
+    })(),
+    // 5. Live local Ollama models
+    (async () => {
+      const base = (settings.ollamaUrl || 'http://localhost:11434').replace(/\/$/, '');
+      const r = await withTimeout(`${base}/api/tags`, {}, 2500);
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = (d.models || []).map(m => ({ id: m.name, label: m.name, tag: 'Local · Free' }));
+      if (items.length) { result.ollama = items; result.liveFetched.ollama = true; }
+    })(),
+  ]);
+
+  _liveModelsCache = { ts: Date.now(), data: result };
+  return result;
+}
+
 const publicSettings = () => {
   const mask = k => (k ? '••••' + k.slice(-4) : '');
   const ak = settings.apiKeys || {};
@@ -4255,6 +4393,16 @@ Return strict JSON:
         brain.futures = (brain.futures || []).filter(f => String(f.id) !== id);
         save(FILES.brain, brain);
         return send(res, 200, { ok: true });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/models') {
+        const force = url.searchParams.get('refresh') === '1';
+        const catalog = await fetchLiveModels(force);
+        return send(res, 200, {
+          ...catalog,
+          activeProvider: settings.provider || 'gemini',
+          activeModel: settings.model || DEFAULT_MODELS[settings.provider || 'gemini'],
+          keyStatus: publicSettings().keyStatus,
+        });
       }
       if (req.method === 'POST' && url.pathname === '/api/settings') {
         const b = await body(req);

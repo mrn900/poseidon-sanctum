@@ -1,0 +1,10 @@
+{
+  "2026-11-29": {
+    "gemini": {
+      "requests": 2,
+      "inputTokens": 24310,
+      "outputTokens": 676,
+      "estUsd": 0
+    }
+  }
+}

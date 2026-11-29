@@ -37,7 +37,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./theme.css" />
-  <link rel="stylesheet" href="./makeover.css?v=38" />
+  <link rel="stylesheet" href="./makeover.css?v=39" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -255,6 +255,22 @@
 
       <form id="composer" class="dock">
         <div id="attachPreview" class="attach-preview hidden"></div>
+        <div id="modelPopover" class="model-popover hidden" role="dialog" aria-label="Choose AI Model">
+          <div class="mp-head">
+            <div class="mp-tabs" id="mpTabs">
+              <button type="button" data-mp-prov="gemini" class="on">Gemini</button>
+              <button type="button" data-mp-prov="openai">ChatGPT</button>
+              <button type="button" data-mp-prov="anthropic">Claude</button>
+              <button type="button" data-mp-prov="kimi">Kimi</button>
+              <button type="button" data-mp-prov="ollama">Ollama</button>
+            </div>
+          </div>
+          <div id="mpList" class="mp-list"></div>
+          <div class="mp-foot">
+            <button id="mpRefreshBtn" type="button" class="mp-foot-btn">↻ Refresh live models</button>
+            <button id="mpKeysBtn" type="button" class="mp-foot-btn">API Keys &amp; Limits</button>
+          </div>
+        </div>
         <div class="kimi-composer-shell">
           <div class="dock-box">
             <textarea id="input" rows="1" placeholder="Ask Poseidon anything, share a dream, or open a scripture..."></textarea>
@@ -508,8 +524,9 @@
         <input id="sKey" type="password" placeholder="Paste API key (each provider saves separately)" />
         <small id="keyHelp"></small>
       </label>
-      <label>Model Override <small>(Leave blank for recommended default)</small>
-        <input id="sModel" placeholder="" />
+      <label>Model Override <small>(Auto-filled from live models, or leave blank for default)</small>
+        <input id="sModel" list="sModelSuggestions" placeholder="" />
+        <datalist id="sModelSuggestions"></datalist>
       </label>
       <label id="ollamaRow" class="hidden">Ollama Endpoint URL
         <input id="sOllama" placeholder="http://localhost:11434" />
