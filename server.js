@@ -1063,6 +1063,8 @@ function collectAllMediaItems() {
             category: isPdf ? 'document' : 'code_text',
             mime: isPdf ? 'application/pdf' : 'text/plain',
             snippet: fm[2].slice(0, 260),
+            fullText: fm[2].slice(0, 60000),
+            downloadUrl: `/api/media/file/${encodeURIComponent(id)}`,
             sizeLabel: `${Math.max(1, Math.round(fm[2].length / 1024))} KB text`,
             convoId: cMeta.id,
             convoTitle: cTitle,
@@ -4130,16 +4132,31 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'GET' && url.pathname.startsWith('/api/media/file/')) {
         const id = decodeURIComponent(url.pathname.replace('/api/media/file/', '')).trim();
-        const it = (mediaStore.items || []).find(x => x.id === id);
-        if (!it || !it.storedFile) return send(res, 404, { error: 'File not found' });
-        const fp = path.join(MEDIA_FILES_DIR, path.basename(it.storedFile));
-        if (!fs.existsSync(fp)) return send(res, 404, { error: 'File missing on disk' });
-        res.writeHead(200, {
-          'Content-Type': it.mime || 'application/octet-stream',
-          'Content-Disposition': `inline; filename="${encodeURIComponent(it.name || 'file')}"`,
-          ...CORS_HEADERS
-        });
-        return fs.createReadStream(fp).pipe(res);
+        const forceDl = url.searchParams.get('download') === '1';
+        const allItems = collectAllMediaItems();
+        const it = (mediaStore.items || []).find(x => x.id === id) || allItems.find(x => x.id === id);
+        if (!it) return send(res, 404, { error: 'File not found' });
+        if (it.storedFile) {
+          const fp = path.join(MEDIA_FILES_DIR, path.basename(it.storedFile));
+          if (fs.existsSync(fp)) {
+            res.writeHead(200, {
+              'Content-Type': it.mime || 'application/octet-stream',
+              'Content-Disposition': `${forceDl ? 'attachment' : 'inline'}; filename="${encodeURIComponent(it.name || 'file')}"`,
+              ...CORS_HEADERS
+            });
+            return fs.createReadStream(fp).pipe(res);
+          }
+        }
+        if (it.fullText || it.snippet) {
+          const txtBuf = Buffer.from(String(it.fullText || it.snippet || ''), 'utf8');
+          res.writeHead(200, {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Content-Disposition': `${forceDl ? 'attachment' : 'inline'}; filename="${encodeURIComponent(it.name || 'document.txt')}"`,
+            ...CORS_HEADERS
+          });
+          return res.end(txtBuf);
+        }
+        return send(res, 404, { error: 'File content unavailable' });
       }
       if (req.method === 'POST' && url.pathname === '/api/media') {
         const b = await body(req);

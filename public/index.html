@@ -37,7 +37,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./theme.css" />
-  <link rel="stylesheet" href="./makeover.css?v=48" />
+  <link rel="stylesheet" href="./makeover.css?v=49" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -119,7 +119,7 @@
           <span id="deepBadge" class="count side-text">0</span>
         </button>
 
-        <button id="openMediaVaultBtn" class="nav-item" type="button" title="Media &amp; Files Vault (Uploads, AI Visions &amp; Converter)">
+        <button id="openMediaVaultBtn" class="nav-item" type="button" title="Media Vault (Photos, AI Visions &amp; Converter)">
           <svg class="ico nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="3" />
             <circle cx="8.5" cy="8.5" r="1.6" />
@@ -127,6 +127,16 @@
           </svg>
           <span class="grow side-text">Media</span>
           <span id="mediaBadge" class="count side-text">0</span>
+        </button>
+
+        <button id="openFilesVaultBtn" class="nav-item" type="button" title="Uploaded &amp; Converted Files (View, Download &amp; Delete)">
+          <svg class="ico nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6" />
+            <path d="M8 13h8M8 17h5" />
+          </svg>
+          <span class="grow side-text">Files</span>
+          <span id="filesBadge" class="count side-text">0</span>
         </button>
 
         <button id="drawerForesightBtn" class="nav-item" type="button" title="Foresight (Quantum Trajectories)">
@@ -1048,17 +1058,24 @@
 
         <div id="p2r3ReadyBar" class="p2r3-ready-bar hidden">
           <div class="p2r3-ready-files" id="p2r3ReadyFiles"></div>
-          <div class="p2r3-send-wrap">
-            <button id="p2r3SendMenuBtn" type="button" class="primary action-btn">Send to Poseidon ▾</button>
-            <div id="p2r3SendDropdown" class="p2r3-send-dropdown hidden">
-              <button type="button" data-p2r3-send="current">
-                <strong>Send with Current Message</strong>
-                <span>Restores what you already typed &amp; attaches converted file(s) so you can keep adding more</span>
-              </button>
-              <button type="button" data-p2r3-send="new">
-                <strong>Send with New Message</strong>
-                <span>Clears message box clean &amp; attaches converted file(s) so you can type fresh now</span>
-              </button>
+          <div class="row" style="gap:8px; align-items:center;">
+            <button id="p2r3DownloadAllBtn" type="button" class="ghost action-btn">⬇ Download File</button>
+            <div class="p2r3-send-wrap">
+              <button id="p2r3SendMenuBtn" type="button" class="primary action-btn">Send to Poseidon ▾</button>
+              <div id="p2r3SendDropdown" class="p2r3-send-dropdown hidden">
+                <button type="button" data-p2r3-send="current">
+                  <strong>Send with Current Message</strong>
+                  <span>Restores what you already typed &amp; attaches converted file(s) so you can keep adding more</span>
+                </button>
+                <button type="button" data-p2r3-send="new">
+                  <strong>Send with New Message</strong>
+                  <span>Clears message box clean &amp; attaches converted file(s) so you can type fresh now</span>
+                </button>
+                <button type="button" data-p2r3-send="download">
+                  <strong>⬇ Download to Device</strong>
+                  <span>Save converted file(s) straight to your Mac / iPhone (also saved in Files section)</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1078,6 +1095,51 @@
           <a id="mediaLightboxDownload" href="#" download class="ghost action-btn" style="text-decoration:none;">Download</a>
           <button id="mediaLightboxClose" type="button" class="primary action-btn">Close</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ UPLOADED & CONVERTED FILES VAULT MODAL ============ -->
+  <div id="filesVaultModal" class="modal hidden">
+    <div class="modal-card modal-card-wide media-vault-card">
+      <div class="modal-head">
+        <div>
+          <h2>Uploaded &amp; Converted Files</h2>
+          <span class="sub" style="font-size:12px; color:var(--text-muted);">View, read, download, attach to chat, or delete any file you uploaded or converted</span>
+        </div>
+        <div class="row" style="gap:8px;">
+          <button id="filesOpenConverterBtn" type="button" class="ghost action-btn">🔄 Converter (p2r3)</button>
+          <button id="filesUploadBtn" type="button" class="primary action-btn">+ Upload File</button>
+          <button id="closeFilesVaultBtn" type="button" class="ghost icon-btn">✕</button>
+        </div>
+      </div>
+
+      <div class="media-controls-bar">
+        <div class="media-dir-tabs" id="filesTypeTabs">
+          <button type="button" class="codex-status-btn active" data-ftype="all">All Files</button>
+          <button type="button" class="codex-status-btn" data-ftype="pdf">PDFs</button>
+          <button type="button" class="codex-status-btn" data-ftype="doc">Documents</button>
+          <button type="button" class="codex-status-btn" data-ftype="text">Text &amp; Code</button>
+          <button type="button" class="codex-status-btn" data-ftype="converted">Converted (p2r3)</button>
+        </div>
+        <input id="filesSearchInput" type="search" placeholder="Search uploaded files by name, content, or date..." />
+      </div>
+
+      <div id="filesListWrap" class="media-grid-wrap">
+        <div id="filesVaultList" class="files-vault-list"></div>
+      </div>
+
+      <!-- In-Modal File Viewer Drawer -->
+      <div id="fileViewerPane" class="file-viewer-pane hidden">
+        <div class="file-viewer-head">
+          <strong id="fileViewerTitle">Document</strong>
+          <div class="row" style="gap:8px;">
+            <a id="fileViewerDownloadBtn" href="#" download class="ghost action-btn" style="text-decoration:none;">⬇ Download</a>
+            <button id="fileViewerAttachBtn" type="button" class="primary action-btn">Send to Chat</button>
+            <button id="fileViewerCloseBtn" type="button" class="ghost action-btn">← Back to Files</button>
+          </div>
+        </div>
+        <div id="fileViewerBody" class="file-viewer-body"></div>
       </div>
     </div>
   </div>
