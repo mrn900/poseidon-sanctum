@@ -2,12 +2,17 @@
 
 **Sovereign:** Henri Joshua Nembaware (NEMBAZ)
 **Chapter:** The Navigator's Cartography of the Soul
-**Total Active Archetypes:** 95
+**Total Active Archetypes:** 100
 
 ================================================================================
 
 ### CAR (Active in 5 visions)
 *Dates in Month:* 8 November 2026, 17 November 2026, 20 November 2026, 17 November 2026, 29 November 2026
+
+--------------------------------------------------------------------------------
+
+### SCHOOL (Active in 2 visions)
+*Dates in Month:* 20 November 2026, 30 November 2026
 
 --------------------------------------------------------------------------------
 
@@ -49,6 +54,33 @@
 
 ### MONEY (Active in 2 visions)
 *Dates in Month:* 11 November 2026, 13 November 2026
+
+--------------------------------------------------------------------------------
+
+### GYM (Active in 1 vision)
+*Dates in Month:* 30 November 2026
+
+--------------------------------------------------------------------------------
+
+### LIBRARY (Active in 1 vision)
+*Dates in Month:* 30 November 2026
+
+--------------------------------------------------------------------------------
+
+### ALCOHOL (Active in 1 vision)
+*Dates in Month:* 30 November 2026
+
+--------------------------------------------------------------------------------
+
+### WHITE JERSEY (Active in 1 vision)
+*Dates in Month:* 30 November 2026
+
+**Esoteric Reading:** the unmixed, pure intent to walk away from compromised legacy environments
+
+--------------------------------------------------------------------------------
+
+### CAMERA (Active in 1 vision)
+*Dates in Month:* 30 November 2026
 
 --------------------------------------------------------------------------------
 
@@ -179,11 +211,6 @@
 *Dates in Month:* 10 November 2026, 22 November 2026
 
 **Esoteric Reading:** the shadow of former competition and the illusion of 'first' claims
-
---------------------------------------------------------------------------------
-
-### SCHOOL (Active in 1 vision)
-*Dates in Month:* 20 November 2026
 
 --------------------------------------------------------------------------------
 

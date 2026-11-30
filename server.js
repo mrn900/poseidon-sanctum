@@ -17,16 +17,19 @@ const PORT = process.env.PORT || 7777;
 const DATA_DIR = path.join(__dirname, 'data');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const CONVOS_DIR = path.join(DATA_DIR, 'conversations');
+const MEDIA_FILES_DIR = path.join(DATA_DIR, 'media_files');
 const FILES = {
   convo: path.join(DATA_DIR, 'conversation.json'),
   brain: path.join(DATA_DIR, 'brain.json'),
   settings: path.join(DATA_DIR, 'settings.json'),
   usage: path.join(DATA_DIR, 'usage.json'),
+  media: path.join(DATA_DIR, 'media.json'),
   convosIndex: path.join(CONVOS_DIR, 'index.json'),
 };
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(CONVOS_DIR, { recursive: true });
+fs.mkdirSync(MEDIA_FILES_DIR, { recursive: true });
 
 // ---------------------------------------------------------------- storage
 function load(file, fallback) {
@@ -975,6 +978,101 @@ if (settings.apiKey && settings.provider && !settings.apiKeys[settings.provider]
 settings.limits = Object.assign({}, DEFAULT_SETTINGS.limits, settings.limits || {});
 
 let usageStore = load(FILES.usage, {});
+let mediaStore = Object.assign({ items: [], deletedIds: [] }, load(FILES.media, {}));
+if (!Array.isArray(mediaStore.items)) mediaStore.items = [];
+if (!Array.isArray(mediaStore.deletedIds)) mediaStore.deletedIds = [];
+
+function recordMediaEntry(entry) {
+  if (!entry || !entry.id) return entry;
+  const idx = mediaStore.items.findIndex(x => x.id === entry.id);
+  if (idx >= 0) mediaStore.items[idx] = Object.assign(mediaStore.items[idx], entry);
+  else mediaStore.items.unshift(entry);
+  save(FILES.media, mediaStore);
+  return entry;
+}
+
+function collectAllMediaItems() {
+  const deleted = new Set(mediaStore.deletedIds || []);
+  const byId = new Map();
+  for (const it of (mediaStore.items || [])) {
+    if (it && it.id && !deleted.has(it.id)) byId.set(it.id, it);
+  }
+  const convList = getConvoList();
+  for (const cMeta of convList) {
+    const msgs = cMeta.id === activeConvoId ? convo : loadConvoMessages(cMeta.id);
+    const cTitle = cMeta.title || 'Conversation';
+    for (const m of (msgs || [])) {
+      if (!m) continue;
+      const ts = m.ts || Date.now();
+      if (Array.isArray(m.images)) {
+        m.images.forEach((im, idx) => {
+          const id = `msg_img_${cMeta.id}_${ts}_${idx}`;
+          if (deleted.has(id) || byId.has(id)) return;
+          const src = im.thumb || (im.data ? `data:${im.mime || 'image/jpeg'};base64,${im.data}` : '');
+          if (!src) return;
+          byId.set(id, {
+            id,
+            name: im.name || `Uploaded Photo (${new Date(ts).toLocaleDateString('en-GB')})`,
+            sender: m.role === 'assistant' ? 'assistant' : 'user',
+            category: 'image',
+            mime: im.mime || 'image/jpeg',
+            previewUrl: src,
+            convoId: cMeta.id,
+            convoTitle: cTitle,
+            msgTs: ts,
+            ts
+          });
+        });
+      }
+      if (m.role === 'assistant' && typeof m.content === 'string' && m.content.includes('![')) {
+        const rx = /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g;
+        let match;
+        let aIdx = 0;
+        while ((match = rx.exec(m.content)) !== null) {
+          const id = `ai_art_${cMeta.id}_${ts}_${aIdx++}`;
+          if (deleted.has(id) || byId.has(id)) continue;
+          byId.set(id, {
+            id,
+            name: match[1] || 'Poseidon Generated Vision',
+            sender: 'assistant',
+            category: 'ai_art',
+            mime: 'image/png',
+            previewUrl: match[2],
+            convoId: cMeta.id,
+            convoTitle: cTitle,
+            msgTs: ts,
+            ts
+          });
+        }
+      }
+      if (m.role === 'user' && typeof m.content === 'string' && m.content.includes('=== ATTACHED FILE:')) {
+        const frx = /=== ATTACHED FILE:\s*([^\n=]+?)\s*===\n([\s\S]*?)\n=== END FILE ===/g;
+        let fm;
+        let fIdx = 0;
+        while ((fm = frx.exec(m.content)) !== null) {
+          const fname = fm[1].trim();
+          const id = `msg_doc_${cMeta.id}_${ts}_${fIdx++}`;
+          if (deleted.has(id) || byId.has(id)) continue;
+          const isPdf = /\.pdf$/i.test(fname);
+          byId.set(id, {
+            id,
+            name: fname,
+            sender: 'user',
+            category: isPdf ? 'document' : 'code_text',
+            mime: isPdf ? 'application/pdf' : 'text/plain',
+            snippet: fm[2].slice(0, 260),
+            sizeLabel: `${Math.max(1, Math.round(fm[2].length / 1024))} KB text`,
+            convoId: cMeta.id,
+            convoTitle: cTitle,
+            msgTs: ts,
+            ts
+          });
+        }
+      }
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+}
 
 function getApiKeyForProvider(provider) {
   const p = provider || settings.provider || 'gemini';
@@ -3894,15 +3992,127 @@ const server = http.createServer(async (req, res) => {
         const balances = await checkProviderBalances();
         return send(res, 200, balances);
       }
+      if (req.method === 'GET' && url.pathname === '/api/media') {
+        return send(res, 200, { items: collectAllMediaItems() });
+      }
+      if (req.method === 'GET' && url.pathname.startsWith('/api/media/file/')) {
+        const id = decodeURIComponent(url.pathname.replace('/api/media/file/', '')).trim();
+        const it = (mediaStore.items || []).find(x => x.id === id);
+        if (!it || !it.storedFile) return send(res, 404, { error: 'File not found' });
+        const fp = path.join(MEDIA_FILES_DIR, path.basename(it.storedFile));
+        if (!fs.existsSync(fp)) return send(res, 404, { error: 'File missing on disk' });
+        res.writeHead(200, {
+          'Content-Type': it.mime || 'application/octet-stream',
+          'Content-Disposition': `inline; filename="${encodeURIComponent(it.name || 'file')}"`,
+          ...CORS_HEADERS
+        });
+        return fs.createReadStream(fp).pipe(res);
+      }
+      if (req.method === 'POST' && url.pathname === '/api/media') {
+        const b = await body(req);
+        const id = b.id || ('med_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+        let storedFile = '';
+        if (b.dataBase64) {
+          const safeExt = path.extname(String(b.name || '')).replace(/[^a-zA-Z0-9.]/g, '').slice(0, 10) || '.bin';
+          storedFile = `${id}${safeExt}`;
+          fs.writeFileSync(path.join(MEDIA_FILES_DIR, storedFile), Buffer.from(b.dataBase64, 'base64'));
+        }
+        const entry = recordMediaEntry({
+          id,
+          name: String(b.name || 'Uploaded Media'),
+          sender: b.sender === 'assistant' ? 'assistant' : 'user',
+          category: b.category || 'document',
+          mime: b.mime || 'application/octet-stream',
+          previewUrl: b.previewUrl || (storedFile && /^image\//i.test(b.mime || '') ? `/api/media/file/${id}` : ''),
+          downloadUrl: storedFile ? `/api/media/file/${id}` : (b.previewUrl || ''),
+          snippet: String(b.snippet || '').slice(0, 300),
+          sizeLabel: b.sizeLabel || '',
+          storedFile,
+          convoId: b.convoId || activeConvoId,
+          convoTitle: b.convoTitle || '',
+          ts: b.ts || Date.now()
+        });
+        return send(res, 200, { ok: true, item: entry });
+      }
+      if (req.method === 'DELETE' && url.pathname.startsWith('/api/media/')) {
+        const id = decodeURIComponent(url.pathname.replace('/api/media/', '')).trim();
+        if (!mediaStore.deletedIds.includes(id)) mediaStore.deletedIds.push(id);
+        const existing = (mediaStore.items || []).find(x => x.id === id);
+        if (existing && existing.storedFile) {
+          try { fs.unlinkSync(path.join(MEDIA_FILES_DIR, path.basename(existing.storedFile))); } catch {}
+        }
+        mediaStore.items = (mediaStore.items || []).filter(x => x.id !== id);
+        save(FILES.media, mediaStore);
+
+        // Also strip from conversation messages if it was embedded in a chat message
+        const parts = id.split('_');
+        if ((id.startsWith('msg_img_') || id.startsWith('ai_art_')) && parts.length >= 5) {
+          const msgTs = Number(parts[parts.length - 2]);
+          const itemIdx = Number(parts[parts.length - 1]);
+          const cid = parts.slice(2, parts.length - 2).join('_');
+          const targetMsgs = cid === activeConvoId ? convo : loadConvoMessages(cid);
+          let changed = false;
+          for (const m of targetMsgs) {
+            if (Number(m.ts) !== msgTs) continue;
+            if (id.startsWith('msg_img_') && Array.isArray(m.images) && m.images[itemIdx]) {
+              m.images.splice(itemIdx, 1);
+              changed = true;
+            } else if (id.startsWith('ai_art_') && typeof m.content === 'string') {
+              let k = 0;
+              m.content = m.content.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (full) => (k++ === itemIdx ? '' : full));
+              changed = true;
+            }
+          }
+          if (changed) saveConvo(cid, targetMsgs);
+        }
+        return send(res, 200, { ok: true, items: collectAllMediaItems() });
+      }
       if (req.method === 'POST' && url.pathname === '/api/parse-file') {
         const b = await body(req);
         const name = String(b.name || 'document');
         const b64 = String(b.data || '');
         if (!b64) return send(res, 400, { error: 'Empty file' });
         const buf = Buffer.from(b64, 'base64');
-        if (/\.pdf$/i.test(name) || b.mime === 'application/pdf') {
-          const tmpPdf = path.join(os.tmpdir(), `poseidon_att_${Date.now()}.pdf`);
-          fs.writeFileSync(tmpPdf, buf);
+        const ext = path.extname(name).toLowerCase();
+        const sizeLabel = `${Math.max(1, Math.round(buf.length / 1024))} KB`;
+        const medId = 'med_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const safeExt = ext.replace(/[^a-z0-9.]/g, '').slice(0, 10) || '.bin';
+        const storedFile = `${medId}${safeExt}`;
+        try { fs.writeFileSync(path.join(MEDIA_FILES_DIR, storedFile), buf); } catch {}
+
+        // 1. Native HEIC / WebP / TIFF / BMP -> JPEG image conversion via macOS sips
+        if (['.heic', '.heif', '.webp', '.tiff', '.tif', '.bmp'].includes(ext)) {
+          const outJpg = path.join(MEDIA_FILES_DIR, `${medId}.jpg`);
+          try {
+            await new Promise((resOk, rej) => execFile('/usr/bin/sips', ['-s', 'format', 'jpeg', '-Z', '1600', path.join(MEDIA_FILES_DIR, storedFile), '--out', outJpg], err => err ? rej(err) : resOk()));
+            const jpgB64 = fs.readFileSync(outJpg).toString('base64');
+            recordMediaEntry({
+              id: medId, name, sender: 'user', category: 'image', mime: 'image/jpeg',
+              previewUrl: `/api/media/file/${medId}`, downloadUrl: `/api/media/file/${medId}`,
+              storedFile: `${medId}.jpg`, sizeLabel, convoId: activeConvoId, ts: Date.now()
+            });
+            return send(res, 200, { ok: true, convertedImage: true, name, mime: 'image/jpeg', dataBase64: jpgB64, mediaId: medId });
+          } catch {}
+        }
+
+        // 2. Native DOCX / DOC / RTF / ODT / HTML -> Clean Text via macOS textutil
+        if (['.docx', '.doc', '.rtf', '.odt', '.webarchive'].includes(ext)) {
+          try {
+            const docTxt = await new Promise((resOk, rej) => {
+              execFile('/usr/bin/textutil', ['-convert', 'txt', '-stdout', path.join(MEDIA_FILES_DIR, storedFile)], { maxBuffer: 20 * 1024 * 1024 }, (err, stdout) => err ? rej(err) : resOk(stdout));
+            });
+            const cleanDoc = String(docTxt || '').trim().slice(0, 60000);
+            recordMediaEntry({
+              id: medId, name, sender: 'user', category: 'document', mime: b.mime || 'application/octet-stream',
+              downloadUrl: `/api/media/file/${medId}`, storedFile, snippet: cleanDoc.slice(0, 260),
+              sizeLabel, convoId: activeConvoId, ts: Date.now()
+            });
+            return send(res, 200, { ok: true, name, pages: Math.max(1, Math.ceil(cleanDoc.length / 2200)), text: cleanDoc, mediaId: medId });
+          } catch {}
+        }
+
+        if (ext === '.pdf' || b.mime === 'application/pdf') {
+          const tmpPdf = path.join(MEDIA_FILES_DIR, storedFile);
           try {
             const pyBin = fs.existsSync('/Library/Frameworks/Python.framework/Versions/3.14/bin/python3')
               ? '/Library/Frameworks/Python.framework/Versions/3.14/bin/python3'
@@ -3913,18 +4123,39 @@ const server = http.createServer(async (req, res) => {
                 resolve(stdout);
               });
             });
-            try { fs.unlinkSync(tmpPdf); } catch {}
             const nl = textOut.indexOf('\n');
             const pages = Number(textOut.slice(0, nl).trim()) || 1;
             const extracted = textOut.slice(nl + 1).trim().slice(0, 60000);
-            return send(res, 200, { ok: true, name, pages, text: extracted });
+            recordMediaEntry({
+              id: medId, name, sender: 'user', category: 'document', mime: 'application/pdf',
+              downloadUrl: `/api/media/file/${medId}`, storedFile, snippet: extracted.slice(0, 260),
+              sizeLabel: `${pages}p · ${sizeLabel}`, convoId: activeConvoId, ts: Date.now()
+            });
+            return send(res, 200, { ok: true, name, pages, text: extracted, mediaId: medId });
           } catch (e) {
-            try { fs.unlinkSync(tmpPdf); } catch {}
-            return send(res, 500, { error: 'Could not extract PDF text: ' + e.message });
+            return send(res, 200, { ok: false, needsConverter: true, name, error: 'Use p2r3 Converter for this file' });
           }
         }
+
+        // Check if binary/exotic format (null bytes) -> route to p2r3 Converter!
+        const sampleSlice = buf.subarray(0, Math.min(buf.length, 1024));
+        let nullCount = 0;
+        for (let i = 0; i < sampleSlice.length; i++) if (sampleSlice[i] === 0) nullCount++;
+        if (nullCount > 2) {
+          recordMediaEntry({
+            id: medId, name, sender: 'user', category: 'other', mime: b.mime || 'application/octet-stream',
+            downloadUrl: `/api/media/file/${medId}`, storedFile, sizeLabel, convoId: activeConvoId, ts: Date.now()
+          });
+          return send(res, 200, { ok: false, needsConverter: true, name, mediaId: medId });
+        }
+
         const utfText = buf.toString('utf8').slice(0, 60000);
-        return send(res, 200, { ok: true, name, pages: 1, text: utfText });
+        recordMediaEntry({
+          id: medId, name, sender: 'user', category: 'code_text', mime: 'text/plain',
+          downloadUrl: `/api/media/file/${medId}`, storedFile, snippet: utfText.slice(0, 260),
+          sizeLabel, convoId: activeConvoId, ts: Date.now()
+        });
+        return send(res, 200, { ok: true, name, pages: 1, text: utfText, mediaId: medId });
       }
       if (req.method === 'GET' && url.pathname === '/api/monthly') {
         let list = [];
