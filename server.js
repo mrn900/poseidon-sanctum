@@ -1075,6 +1075,44 @@ function collectAllMediaItems() {
       }
     }
   }
+  // Also include all uploaded PDFs in /ancient_books so old uploaded PDFs & books appear in Files Vault!
+  const ancientDir = path.join(__dirname, 'ancient_books');
+  if (fs.existsSync(ancientDir)) {
+    const bookByPdf = new Map();
+    for (const bk of (brain.books || [])) {
+      if (bk && bk.pdfFile) bookByPdf.set(String(bk.pdfFile).trim(), bk);
+    }
+    for (const fname of fs.readdirSync(ancientDir)) {
+      if (!/\.pdf$/i.test(fname) || fname.startsWith('.')) continue;
+      const safeKey = Buffer.from(fname, 'utf8').toString('base64url');
+      const id = `abook_${safeKey}`;
+      if (deleted.has(id) || byId.has(id)) continue;
+      let st;
+      try { st = fs.statSync(path.join(ancientDir, fname)); } catch { continue; }
+      const bk = bookByPdf.get(fname);
+      const mbStr = st.size >= 1024 * 1024
+        ? `${(st.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(st.size / 1024))} KB`;
+      byId.set(id, {
+        id,
+        name: fname,
+        displayTitle: bk?.title || fname.replace(/\.pdf$/i, ''),
+        bookId: bk?.id || '',
+        author: bk?.author || '',
+        sender: 'user',
+        category: 'library_pdf',
+        mime: 'application/pdf',
+        ancientFile: fname,
+        downloadUrl: `/api/media/file/${encodeURIComponent(id)}`,
+        snippet: String(bk?.summary || '').slice(0, 240),
+        sizeBytes: st.size,
+        sizeLabel: `${bk?.totalPages ? bk.totalPages + 'p · ' : ''}${mbStr}`,
+        convoId: 'codex',
+        convoTitle: bk ? 'Sacred Codex Upload' : 'Uploaded PDF',
+        ts: Math.round(st.mtimeMs || Date.now())
+      });
+    }
+  }
   return Array.from(byId.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
 }
 
@@ -3278,8 +3316,9 @@ try {
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, ngrok-skip-browser-warning, X-Requested-With, Accept, Origin'
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, HEAD, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, ngrok-skip-browser-warning, X-Requested-With, Accept, Origin, x-file-name, x-book-title, x-book-author, x-book-year',
+  'Access-Control-Expose-Headers': 'Content-Disposition, Content-Length, Content-Range, Accept-Ranges'
 };
 
 function send(res, code, obj) {
@@ -4130,33 +4169,123 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && url.pathname === '/api/media') {
         return send(res, 200, { items: collectAllMediaItems() });
       }
-      if (req.method === 'GET' && url.pathname.startsWith('/api/media/file/')) {
+      if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/api/media/file/')) {
         const id = decodeURIComponent(url.pathname.replace('/api/media/file/', '')).trim();
         const forceDl = url.searchParams.get('download') === '1';
         const allItems = collectAllMediaItems();
         const it = (mediaStore.items || []).find(x => x.id === id) || allItems.find(x => x.id === id);
         if (!it) return send(res, 404, { error: 'File not found' });
+
+        let diskPath = '';
         if (it.storedFile) {
-          const fp = path.join(MEDIA_FILES_DIR, path.basename(it.storedFile));
-          if (fs.existsSync(fp)) {
-            res.writeHead(200, {
-              'Content-Type': it.mime || 'application/octet-stream',
-              'Content-Disposition': `${forceDl ? 'attachment' : 'inline'}; filename="${encodeURIComponent(it.name || 'file')}"`,
+          const cand = path.join(MEDIA_FILES_DIR, path.basename(it.storedFile));
+          if (fs.existsSync(cand)) diskPath = cand;
+        }
+        if (!diskPath && it.ancientFile) {
+          const cand = path.join(__dirname, 'ancient_books', path.basename(it.ancientFile));
+          if (fs.existsSync(cand)) diskPath = cand;
+        }
+        const safeAsciiName = String(it.name || 'file').replace(/["\r\n]/g, '_');
+        const disp = `${forceDl ? 'attachment' : 'inline'}; filename="${safeAsciiName}"; filename*=UTF-8''${encodeURIComponent(it.name || 'file')}`;
+
+        if (diskPath) {
+          const stat = fs.statSync(diskPath);
+          const fileSize = stat.size;
+          const ctype = it.mime || MIME[path.extname(diskPath).toLowerCase()] || 'application/octet-stream';
+          if (req.method === 'HEAD') {
+            res.writeHead(200, { 'Content-Length': fileSize, 'Accept-Ranges': 'bytes', 'Content-Type': ctype, 'Content-Disposition': disp, ...CORS_HEADERS });
+            return res.end();
+          }
+          const range = req.headers.range;
+          if (range && !forceDl) {
+            const parts = range.replace(/bytes=/, '').split('-');
+            const start = parseInt(parts[0], 10);
+            const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+            res.writeHead(206, {
+              'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+              'Accept-Ranges': 'bytes',
+              'Content-Length': (end - start) + 1,
+              'Content-Type': ctype,
+              'Content-Disposition': disp,
               ...CORS_HEADERS
             });
-            return fs.createReadStream(fp).pipe(res);
+            return fs.createReadStream(diskPath, { start, end }).pipe(res);
+          }
+          res.writeHead(200, { 'Content-Length': fileSize, 'Accept-Ranges': 'bytes', 'Content-Type': ctype, 'Content-Disposition': disp, ...CORS_HEADERS });
+          return fs.createReadStream(diskPath).pipe(res);
+        }
+        if (it.previewUrl && it.previewUrl.startsWith('data:')) {
+          const m = it.previewUrl.match(/^data:([^;]+);base64,(.+)$/);
+          if (m) {
+            const binBuf = Buffer.from(m[2], 'base64');
+            res.writeHead(200, { 'Content-Length': binBuf.length, 'Content-Type': m[1], 'Content-Disposition': disp, ...CORS_HEADERS });
+            return res.end(binBuf);
           }
         }
         if (it.fullText || it.snippet) {
           const txtBuf = Buffer.from(String(it.fullText || it.snippet || ''), 'utf8');
           res.writeHead(200, {
+            'Content-Length': txtBuf.length,
             'Content-Type': 'text/plain; charset=utf-8',
-            'Content-Disposition': `${forceDl ? 'attachment' : 'inline'}; filename="${encodeURIComponent(it.name || 'document.txt')}"`,
+            'Content-Disposition': disp,
             ...CORS_HEADERS
           });
           return res.end(txtBuf);
         }
         return send(res, 404, { error: 'File content unavailable' });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/convert-file') {
+        const b = await body(req);
+        const origName = String(b.name || 'file');
+        const targetFmt = String(b.targetFormat || 'pdf').toLowerCase().replace(/^\./, '');
+        const b64 = String(b.data || '');
+        if (!b64) return send(res, 400, { error: 'Empty file' });
+        const inBuf = Buffer.from(b64, 'base64');
+        const inExt = path.extname(origName).toLowerCase() || '.bin';
+        const baseStem = path.basename(origName, path.extname(origName)).replace(/[^a-zA-Z0-9._ -]/g, '_') || 'converted';
+        const medId = 'med_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const tmpIn = path.join(MEDIA_FILES_DIR, `${medId}_in${inExt}`);
+        fs.writeFileSync(tmpIn, inBuf);
+
+        const outName = `${baseStem}.${targetFmt}`;
+        const outStored = `${medId}.${targetFmt}`;
+        const outPath = path.join(MEDIA_FILES_DIR, outStored);
+        const fmtMimes = {
+          jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf',
+          txt: 'text/plain; charset=utf-8', md: 'text/markdown; charset=utf-8', html: 'text/html; charset=utf-8', rtf: 'application/rtf'
+        };
+        const outMime = fmtMimes[targetFmt] || 'application/octet-stream';
+
+        try {
+          const sipsFormats = { jpg: 'jpeg', jpeg: 'jpeg', png: 'png', pdf: 'pdf', tiff: 'tiff', bmp: 'bmp' };
+          const isImgInput = ['.heic', '.heif', '.webp', '.png', '.jpg', '.jpeg', '.bmp', '.tiff', '.tif', '.gif'].includes(inExt) || /^image\//i.test(b.mime || '');
+          if (isImgInput && sipsFormats[targetFmt]) {
+            await new Promise((resOk, rej) => execFile('/usr/bin/sips', ['-s', 'format', sipsFormats[targetFmt], tmpIn, '--out', outPath], err => err ? rej(err) : resOk()));
+          } else if ((inExt === '.pdf' || b.mime === 'application/pdf') && (targetFmt === 'txt' || targetFmt === 'md')) {
+            const pyBin = fs.existsSync('/Library/Frameworks/Python.framework/Versions/3.14/bin/python3')
+              ? '/Library/Frameworks/Python.framework/Versions/3.14/bin/python3'
+              : 'python3';
+            const txtOut = await new Promise((resOk, rej) => execFile(pyBin, ['-c', `import pypdf,sys;r=pypdf.PdfReader(sys.argv[1]);print("\\n\\n---\\n\\n".join((p.extract_text() or "") for p in r.pages))`, tmpIn], { maxBuffer: 25 * 1024 * 1024 }, (err, stdout) => err ? rej(err) : resOk(stdout)));
+            fs.writeFileSync(outPath, String(txtOut || ''), 'utf8');
+          } else if (['txt', 'html', 'rtf'].includes(targetFmt) && ['.docx', '.doc', '.rtf', '.odt', '.txt', '.md', '.html'].includes(inExt)) {
+            await new Promise((resOk, rej) => execFile('/usr/bin/textutil', ['-convert', targetFmt, tmpIn, '-output', outPath], err => err ? rej(err) : resOk()));
+          } else {
+            return send(res, 400, { ok: false, error: `Unsupported server conversion (${inExt} -> .${targetFmt}); use p2r3 engine.` });
+          }
+          try { fs.unlinkSync(tmpIn); } catch {}
+          const outBuf = fs.readFileSync(outPath);
+          const sizeLabel = outBuf.length >= 1024 * 1024 ? `${(outBuf.length / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(outBuf.length / 1024))} KB`;
+          recordMediaEntry({
+            id: medId, name: outName, sender: 'user', category: 'converted', mime: outMime,
+            previewUrl: /^image\//i.test(outMime) ? `/api/media/file/${medId}` : '',
+            downloadUrl: `/api/media/file/${medId}`,
+            storedFile: outStored, sizeLabel, convoId: activeConvoId, ts: Date.now()
+          });
+          return send(res, 200, { ok: true, name: outName, mime: outMime, sizeLabel, dataBase64: outBuf.toString('base64'), mediaId: medId, downloadUrl: `/api/media/file/${medId}` });
+        } catch (convErr) {
+          try { fs.unlinkSync(tmpIn); } catch {}
+          return send(res, 500, { ok: false, error: convErr.message });
+        }
       }
       if (req.method === 'POST' && url.pathname === '/api/media') {
         const b = await body(req);
@@ -4556,13 +4685,15 @@ CRITICAL RULES:
 
         const stat = fs.statSync(pdfPath);
         const fileSize = stat.size;
+        const forcePdfDl = url.searchParams.get('download') === '1';
+        const pdfDisp = `${forcePdfDl ? 'attachment' : 'inline'}; filename="${path.basename(pdfPath).replace(/["\r\n]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(path.basename(pdfPath))}`;
 
         if (req.method === 'HEAD') {
           res.writeHead(200, {
             'Content-Length': fileSize,
             'Accept-Ranges': 'bytes',
             'Content-Type': 'application/pdf',
-            'Content-Disposition': `inline; filename="${encodeURIComponent(path.basename(pdfPath))}"`,
+            'Content-Disposition': pdfDisp,
             ...CORS_HEADERS
           });
           return res.end();
@@ -4570,7 +4701,7 @@ CRITICAL RULES:
 
         const range = req.headers.range;
 
-        if (range) {
+        if (range && !forcePdfDl) {
           const parts = range.replace(/bytes=/, '').split('-');
           const start = parseInt(parts[0], 10);
           const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
@@ -4580,7 +4711,7 @@ CRITICAL RULES:
             'Accept-Ranges': 'bytes',
             'Content-Length': chunksize,
             'Content-Type': 'application/pdf',
-            'Content-Disposition': `inline; filename="${encodeURIComponent(path.basename(pdfPath))}"`,
+            'Content-Disposition': pdfDisp,
             ...CORS_HEADERS
           });
           const stream = fs.createReadStream(pdfPath, { start, end });
@@ -4594,7 +4725,7 @@ CRITICAL RULES:
             'Content-Length': fileSize,
             'Accept-Ranges': 'bytes',
             'Content-Type': 'application/pdf',
-            'Content-Disposition': `inline; filename="${encodeURIComponent(path.basename(pdfPath))}"`,
+            'Content-Disposition': pdfDisp,
             ...CORS_HEADERS
           });
           const stream = fs.createReadStream(pdfPath);

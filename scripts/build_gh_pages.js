@@ -69,7 +69,7 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v49';");
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v50';");
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 
 // 5b. Copy beacon.json if present
@@ -109,9 +109,41 @@ try {
   console.warn('Could not export live models_catalog.json:', e.message);
 }
 
-// 7. Prepare app.js with relative paths and encoded Gemini key fallback
+// 6c. Export safe files_catalog.json (uploaded library PDFs & non-private doc metadata) so mobile always sees old uploaded files!
+try {
+  const fOut = cp.execSync('curl -s http://127.0.0.1:7777/api/media', { timeout: 15000, maxBuffer: 25 * 1024 * 1024 }).toString();
+  if (fOut && fOut.startsWith('{')) {
+    const fObj = JSON.parse(fOut);
+    const safeItems = (fObj.items || [])
+      .filter(it => it && ['library_pdf', 'document', 'code_text', 'converted'].includes(it.category))
+      .map(it => ({
+        id: it.id,
+        name: it.name,
+        displayTitle: it.displayTitle || it.name,
+        bookId: it.bookId || '',
+        author: it.author || '',
+        sender: it.sender || 'user',
+        category: it.category,
+        mime: it.mime || 'application/octet-stream',
+        downloadUrl: it.downloadUrl || '',
+        snippet: String(it.snippet || '').slice(0, 240),
+        sizeLabel: it.sizeLabel || '',
+        convoTitle: it.convoTitle || 'Vault',
+        ts: it.ts || 0
+      }));
+    const outJson = JSON.stringify({ items: safeItems }, null, 2);
+    fs.writeFileSync(path.join(srcDir, 'files_catalog.json'), outJson);
+    fs.writeFileSync(path.join(dstDir, 'files_catalog.json'), outJson);
+  }
+} catch (e) {
+  console.warn('Could not export files_catalog.json:', e.message);
+}
+
+// 7. Prepare app.js with relative paths and cache-busted service worker registration
 let appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
-appJs = appJs.replace(/navigator\.serviceWorker\.register\('\/sw\.js'\)/, "navigator.serviceWorker.register('./sw.js')");
+appJs = appJs
+  .replace(/navigator\.serviceWorker\.register\(['"][^'"]*sw\.js[^'"]*['"]/, `navigator.serviceWorker.register('./sw.js?v=${vStamp}'`)
+  .replace(/const APP_SW_VERSION = '[^']*';/, "const APP_SW_VERSION = 'poseidon-sanctum-v50';");
 
 fs.writeFileSync(path.join(dstDir, 'app.js'), appJs);
 console.log('Prepared clean files in /Users/h/.poseidon-gh successfully.');
