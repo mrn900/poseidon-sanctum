@@ -1277,15 +1277,15 @@ function getDynamicCodexMatchSection(latestUserText = '') {
   const words = query.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4);
 
   const TOPIC_CLUSTERS = [
-    { rx: /\b(bible|rabbi|parable|job|joseph|david|moses|jesus|yeshua|mary|magdalene|thomas|philip|enoch|watcher|nephilim|archon|gnostic|apocrypha|relic|scroll|jubilee|jasher|adam|eve|solomon|story|greek|hebrew|aramaic|suffer|why me|lost|grief|test)\b/i, ids: ['book_nlt_bible_greek_hebrew', 'book_gnostic_bible', 'book_complete_enoch', 'book_wisdom_of_solomon_1611', 'book_enoch_pond_1881', 'book_milman_history_jews_vol1', 'book_zen_garcia_firmament'] },
-    { rx: /\b(no|boundar|people.?pleas|guilt|let them|change|stuck|care too much)\b/i, ids: ['book_art_of_saying_no', 'book_fck_no', 'book_boundary_boss', 'book_let_them_theory', 'book_subtle_art', 'book_who_moved_my_cheese'] },
-    { rx: /\b(dream|dreamt|sleep|vision|nightmare|omen|symbol|subconscious|shadow|archetype)\b/i, ids: ['book_jung_aion', 'book_third_eye_code', 'book_stavish_psychic', 'book_cannon_sacred_knowledge', 'book_anderson_expose'] },
-    { rx: /\b(money|trade|trading|account|funded|gold|mine|mining|capital|wealth|debt|dollar|usd|profit|loss|win|success|business)\b/i, ids: ['book_psychology_of_money', 'book_intelligent_investor', 'book_richest_man_babylon', 'book_diary_of_a_ceo', 'book_measure_what_matters', 'book_anderson_how_to_win', 'book_wisdom_of_solomon_1611', 'book_greene_human_nature', 'book_grabovoi_resurrection', 'book_steins_gate_codex'] },
-    { rx: /\b(pray|prayer|god|lord|church|bible|scripture|faith|court|altar|covenant|prophecy|angel|watch)\b/i, ids: ['book_nlt_bible_greek_hebrew', 'book_spiritual_warfare_prayers', 'book_complete_enoch', 'book_enoch_pond_1881', 'book_wisdom_of_solomon_1611', 'book_gnostic_bible', 'book_milman_history_jews_vol1'] },
-    { rx: /\b(girl|woman|women|love|ex|romance|sex|lust|seed|siren|heart|relationship|states|friend)\b/i, ids: ['book_boundary_boss', 'book_art_of_saying_no', 'book_let_them_theory', 'book_greene_human_nature', 'book_white_tigress', 'book_culling_sex_magick', 'book_anderson_ancient_magic', 'book_jung_aion'] },
-    { rx: /\b(body|shake|tremor|nerve|anxiety|drink|whiskey|wine|alcohol|sober|fast|food|tea|herb|heal|health|sick|pain)\b/i, ids: ['book_herbal_healing', 'book_hamer_gnm_biological_laws', 'book_ko_hung_alchemy', 'book_hammond_physics_spiritualism', 'book_grof_spiritual_emergency'] },
-    { rx: /\b(power|lion|king|knight|authority|command|magic|ritual|shield|enemy|sniper|gun|manipulat|control)\b/i, ids: ['book_manipulation_bible', 'book_dark_psych_12in1', 'book_barrett_magus', 'book_waite_ceremonial_magic', 'book_counter_mind_control', 'book_anderson_philosophy_occultism', 'book_textbook_freemasonry', 'book_anderson_hypnotism'] },
-    { rx: /\b(sound|music|song|frequency|vibration|energy|battery|magnetic|timeline|future|world)\b/i, ids: ['book_gurney_power_of_sound', 'book_steins_gate_codex', 'book_kelly_free_energy', 'book_anderson_magnetism_materials', 'book_zen_garcia_firmament'] }
+    { rx: /\b(bible|rabbi|parable|job|joseph|david|moses|jesus|yeshua|mary|magdalene|thomas|philip|peter|enoch|watcher|nephilim|archon|gnostic|apocrypha|relic|scroll|jubilee|jasher|adam|eve|solomon|genesis|hermes|pymander|maccabee|story|greek|hebrew|aramaic|suffer|why me|lost|grief|test)\b/i, ids: ['book_nlt_bible_greek_hebrew', 'book_lost_books_bible_eden', 'book_layton_gnostic_scriptures', 'book_gospel_of_peter', 'book_gnostic_bible', 'book_complete_enoch', 'book_wisdom_of_solomon_1611', 'book_secrets_of_solomon', 'book_revelation_of_genesis', 'book_hermes_divine_pymander', 'book_manly_hall_all_seeing_eye', 'book_enoch_pond_1881', 'book_milman_history_jews_vol1', 'book_zen_garcia_firmament'] },
+    { rx: /\b(no|boundar|people.?pleas|guilt|let them|change|stuck|care too much|stoic|calm|anger)\b/i, ids: ['book_marcus_aurelius_meditations', 'book_art_of_saying_no', 'book_fck_no', 'book_boundary_boss', 'book_let_them_theory', 'book_subtle_art', 'book_who_moved_my_cheese', 'book_truth_and_consequences'] },
+    { rx: /\b(dream|dreamt|sleep|vision|nightmare|omen|symbol|subconscious|shadow|archetype|astral|clairvoyan|conscious|lucid)\b/i, ids: ['book_jung_aion', 'book_panchadasi_clairvoyance', 'book_bucke_cosmic_consciousness', 'book_grof_holotropic_mind', 'book_grof_cosmic_game', 'book_tart_states_of_consciousness', 'book_third_eye_code', 'book_stavish_psychic', 'book_cannon_sacred_knowledge', 'book_anderson_expose'] },
+    { rx: /\b(money|trade|trading|account|funded|gold|mine|mining|capital|wealth|debt|dollar|usd|profit|loss|win|success|business|emperor|duty)\b/i, ids: ['book_marcus_aurelius_meditations', 'book_haanel_mental_chemistry', 'book_psychology_of_money', 'book_intelligent_investor', 'book_richest_man_babylon', 'book_diary_of_a_ceo', 'book_measure_what_matters', 'book_anderson_how_to_win', 'book_wisdom_of_solomon_1611', 'book_greene_human_nature', 'book_grabovoi_resurrection', 'book_steins_gate_codex'] },
+    { rx: /\b(pray|prayer|god|lord|church|bible|scripture|faith|court|altar|covenant|prophecy|angel|watch|exorcis|deliveran|uncross)\b/i, ids: ['book_nlt_bible_greek_hebrew', 'book_spiritual_warfare_prayers', 'book_exorcist_deliverance_manual', 'book_bruce_psychic_self_defense', 'book_cursing_and_crossing', 'book_sacred_hearth', 'book_complete_enoch', 'book_lost_books_bible_eden', 'book_enoch_pond_1881', 'book_wisdom_of_solomon_1611', 'book_gnostic_bible'] },
+    { rx: /\b(girl|woman|women|love|ex|romance|sex|lust|seed|jing|siren|heart|relationship|states|friend)\b/i, ids: ['book_jade_dragon_taoist', 'book_white_tigress', 'book_boundary_boss', 'book_art_of_saying_no', 'book_let_them_theory', 'book_greene_human_nature', 'book_culling_sex_magick', 'book_anderson_ancient_magic', 'book_jung_aion'] },
+    { rx: /\b(body|shake|tremor|nerve|anxiety|drink|whiskey|wine|alcohol|sober|fast|food|tea|herb|heal|health|sick|pain|cure|remed|reiki)\b/i, ids: ['book_3000_herbal_remedies', 'book_forbidden_cures', 'book_herbal_healing', 'book_5_principles_reiki', 'book_jade_dragon_taoist', 'book_hamer_gnm_biological_laws', 'book_ko_hung_alchemy', 'book_hammond_physics_spiritualism', 'book_grof_spiritual_emergency'] },
+    { rx: /\b(power|lion|king|knight|authority|command|magic|ritual|shield|enemy|sniper|gun|manipulat|control|matrix)\b/i, ids: ['book_bruce_psychic_self_defense', 'book_maxwell_matrix_of_power', 'book_bowart_operation_mind_control', 'book_manipulation_bible', 'book_dark_psych_12in1', 'book_crowley_magick_theory_practice', 'book_ruby_tablet', 'book_leadbeater_mystic_rites', 'book_barrett_magus', 'book_waite_ceremonial_magic', 'book_counter_mind_control', 'book_textbook_freemasonry'] },
+    { rx: /\b(sound|music|song|frequency|vibration|energy|battery|magnetic|timeline|future|world|astrolog|numerolog|star|light)\b/i, ids: ['book_tablets_of_light', 'book_esoteric_astrology', 'book_numerology_whats_in_name', 'book_haanel_mental_chemistry', 'book_gurney_power_of_sound', 'book_steins_gate_codex', 'book_kelly_free_energy', 'book_anderson_magnetism_materials', 'book_zen_garcia_firmament'] }
   ];
 
   const boostIds = new Set();
@@ -2528,15 +2528,26 @@ function buildDatedHistory(recentCount) {
   });
 }
 
+function expandReplyQuoteServer(raw) {
+  const s = String(raw || '');
+  const m = s.match(/^\[\[REPLY_TO:([^|\]]*)(?:\|([^\]]*))?\]\]\n([\s\S]*?)\n\[\[\/REPLY_TO\]\]\n?([\s\S]*)$/);
+  if (!m) return s;
+  const speaker = (m[1] || 'Poseidon').trim();
+  const quote = (m[3] || '').trim();
+  const bodyTxt = (m[4] || '').trim();
+  return `=== SPECIFIC PASSAGE HENRI IS REPLYING TO (${speaker}) ===\n"${quote}"\n\n=== HENRI'S REPLY / FOLLOW-UP ===\n${bodyTxt}\n\n[DIRECTIVE: Henri quoted the exact passage above to reply directly to it and go deeper on that topic. Focus directly on that specific passage/topic first, answer his question or thought thoroughly, unpack its deeper spiritual, historical, scriptural, and practical layers, and stay locked on this thread.]`;
+}
+
 async function chat(message, images = []) {
   images = cleanImages(images);
   const nowTs = Date.now();
   const userEntry = { role: 'user', content: message, ts: nowTs };
   if (images.length) userEntry.images = images.map(im => ({ thumb: im.thumb }));
-  const system = systemPrompt(message) + echoes(message, RECENT);
+  const expandedMsg = expandReplyQuoteServer(message);
+  const system = systemPrompt(expandedMsg) + echoes(expandedMsg, RECENT);
   const history = buildDatedHistory(RECENT);
   while (history.length && history[0].role !== 'user') history.shift();
-  const datedUserMessage = `[Current Date & Time: ${formatDateTimeServer(nowTs)}]\n${message}`;
+  const datedUserMessage = `[Current Date & Time: ${formatDateTimeServer(nowTs)}]\n${expandedMsg}`;
   history.push({ role: 'user', content: datedUserMessage, images });
 
   let reply = await llm({ system, messages: history, maxTokens: 16000, tier: 'chat' });
@@ -2557,10 +2568,11 @@ async function chatStream(message, res, images = []) {
   const nowTs = Date.now();
   const userEntry = { role: 'user', content: message, ts: nowTs };
   if (images.length) userEntry.images = images.map(im => ({ thumb: im.thumb }));
-  const system = systemPrompt(message) + echoes(message, RECENT);
+  const expandedMsg = expandReplyQuoteServer(message);
+  const system = systemPrompt(expandedMsg) + echoes(expandedMsg, RECENT);
   const history = buildDatedHistory(RECENT);
   while (history.length && history[0].role !== 'user') history.shift();
-  const datedUserMessage = `[Current Date & Time: ${formatDateTimeServer(nowTs)}]\n${message}`;
+  const datedUserMessage = `[Current Date & Time: ${formatDateTimeServer(nowTs)}]\n${expandedMsg}`;
   history.push({ role: 'user', content: datedUserMessage, images });
 
   res.writeHead(200, {
