@@ -18,6 +18,7 @@ const DATA_DIR = path.join(__dirname, 'data');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const CONVOS_DIR = path.join(DATA_DIR, 'conversations');
 const MEDIA_FILES_DIR = path.join(DATA_DIR, 'media_files');
+const P2R3_CACHE_DIR = path.join(DATA_DIR, 'p2r3_cache');
 const FILES = {
   convo: path.join(DATA_DIR, 'conversation.json'),
   brain: path.join(DATA_DIR, 'brain.json'),
@@ -30,6 +31,7 @@ const FILES = {
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(CONVOS_DIR, { recursive: true });
 fs.mkdirSync(MEDIA_FILES_DIR, { recursive: true });
+fs.mkdirSync(P2R3_CACHE_DIR, { recursive: true });
 
 // ---------------------------------------------------------------- storage
 function load(file, fallback) {
@@ -2548,7 +2550,10 @@ async function chatStream(message, res, images = []) {
       return;
     }
   }
-  res.write(`data: ${JSON.stringify({ meta: { provider, model: activeModel } })}\n\n`);
+  const requestedModel = activeModel;
+  if (provider !== 'gemini') {
+    res.write(`data: ${JSON.stringify({ meta: { provider, model: activeModel } })}\n\n`);
+  }
 
   if (provider === 'gemini' && key) {
     const candidateModels = modelLadder('chat', history, activeModel);
@@ -2579,6 +2584,11 @@ async function chatStream(message, res, images = []) {
           continue;
         }
         activeModel = cand;
+        const steppedDown = requestedModel && cand !== requestedModel;
+        res.write(`data: ${JSON.stringify({
+          meta: { provider, model: cand, fallbackFrom: steppedDown ? requestedModel : '' },
+          ...(steppedDown ? { notice: `${requestedModel} busy/quota full — answered with ${cand}` } : {})
+        })}\n\n`);
         console.log(`[ladder] streaming with ${cand}`);
 
         const reader = resp.body.getReader();
@@ -3991,6 +4001,129 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && url.pathname === '/api/balances') {
         const balances = await checkProviderBalances();
         return send(res, 200, balances);
+      }
+      if (req.method === 'GET' && url.pathname.startsWith('/p2r3/')) {
+        let rel = url.pathname.slice('/p2r3/'.length) || 'index.html';
+        if (rel.endsWith('/')) rel += 'index.html';
+        const safeRel = rel.replace(/\.\./g, '');
+        const cacheFile = path.join(P2R3_CACHE_DIR, safeRel);
+        const ext = path.extname(safeRel).toLowerCase();
+        const mimeMap = {
+          '.html': 'text/html; charset=utf-8',
+          '.js': 'application/javascript; charset=utf-8',
+          '.mjs': 'application/javascript; charset=utf-8',
+          '.css': 'text/css; charset=utf-8',
+          '.wasm': 'application/wasm',
+          '.json': 'application/json',
+          '.svg': 'image/svg+xml',
+          '.png': 'image/png',
+          '.ico': 'image/x-icon'
+        };
+        const coopHeaders = {
+          'Cross-Origin-Opener-Policy': 'same-origin',
+          'Cross-Origin-Embedder-Policy': 'credentialless',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
+          ...CORS_HEADERS
+        };
+        let buf = null;
+        if (fs.existsSync(cacheFile) && ext !== '.html') {
+          buf = fs.readFileSync(cacheFile);
+        } else {
+          try {
+            const upstream = `https://p2r3.github.io/convert/${safeRel === 'index.html' ? '' : safeRel}`;
+            const ur = await fetch(upstream);
+            if (!ur.ok) return send(res, ur.status, { error: 'Upstream converter asset unavailable' });
+            buf = Buffer.from(await ur.arrayBuffer());
+            fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+            fs.writeFileSync(cacheFile, buf);
+          } catch (e) {
+            if (fs.existsSync(cacheFile)) buf = fs.readFileSync(cacheFile);
+            else return send(res, 502, { error: 'Could not load p2r3 converter: ' + e.message });
+          }
+        }
+        if (ext === '.html' || safeRel === 'index.html') {
+          let htmlStr = buf.toString('utf8');
+          // Strip mini-coi reload script since we already send real COOP/COEP headers!
+          htmlStr = htmlStr.replace(/<script[^>]*mini-coi\.js[^>]*><\/script>/i, '');
+          const bridgeScript = `<script>
+(function(){
+  const blobMap = new Map();
+  const origCreate = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = function(obj) {
+    const u = origCreate(obj);
+    if (obj instanceof Blob) blobMap.set(u, obj);
+    return u;
+  };
+  function sendBlobToPoseidon(blob, filename) {
+    if (!blob) return;
+    const reader = new FileReader();
+    reader.onload = function() {
+      const b64 = String(reader.result || '').split(',')[1] || '';
+      window.parent.postMessage({
+        type: 'P2R3_CONVERTED_FILE',
+        name: filename || ('converted_' + Date.now()),
+        mime: blob.type || 'application/octet-stream',
+        size: blob.size || 0,
+        base64: b64
+      }, '*');
+    };
+    reader.readAsDataURL(blob);
+  }
+  const origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function() {
+    try {
+      if (this.href && this.href.startsWith('blob:')) {
+        const b = blobMap.get(this.href);
+        if (b) {
+          sendBlobToPoseidon(b, this.download || 'converted_file');
+          return; // Intercept auto-download and send directly into Poseidon!
+        }
+      }
+    } catch {}
+    return origClick.apply(this, arguments);
+  };
+  document.addEventListener('click', function(e) {
+    const a = e.target && e.target.closest ? e.target.closest('a[href^="blob:"]') : null;
+    if (a) {
+      const b = blobMap.get(a.href);
+      if (b) {
+        e.preventDefault();
+        sendBlobToPoseidon(b, a.download || 'converted_file');
+      }
+    }
+  }, true);
+  window.addEventListener('message', function(ev) {
+    const d = ev.data || {};
+    if (d.type === 'POSEIDON_LOAD_FILE' && d.base64) {
+      try {
+        const bin = atob(d.base64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const file = new File([arr], d.name || 'upload', { type: d.mime || 'application/octet-stream' });
+        const tryInject = (attempt) => {
+          const inp = document.querySelector('input[type="file"]');
+          if (inp) {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            inp.files = dt.files;
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+            window.parent.postMessage({ type: 'P2R3_FILE_LOADED', name: file.name }, '*');
+          } else if (attempt < 25) {
+            setTimeout(() => tryInject(attempt + 1), 250);
+          }
+        };
+        tryInject(0);
+      } catch {}
+    }
+  });
+})();
+</script>`;
+          htmlStr = htmlStr.replace('</body>', bridgeScript + '</body>');
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...coopHeaders });
+          return res.end(htmlStr);
+        }
+        res.writeHead(200, { 'Content-Type': mimeMap[ext] || 'application/octet-stream', ...coopHeaders });
+        return res.end(buf);
       }
       if (req.method === 'GET' && url.pathname === '/api/media') {
         return send(res, 200, { items: collectAllMediaItems() });

@@ -37,7 +37,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./theme.css" />
-  <link rel="stylesheet" href="./makeover.css?v=47" />
+  <link rel="stylesheet" href="./makeover.css?v=48" />
 </head>
 <body>
   <canvas id="sea"></canvas>
@@ -1037,12 +1037,33 @@
       <div id="mediaConverterSection" class="media-converter-wrap hidden">
         <div class="converter-banner">
           <div>
-            <strong>Universal In-Browser File Converter (p2r3/convert)</strong>
-            <span>Convert any exotic image, audio, video, archive, eBook, or Office document 100% locally in WebAssembly, then drop the converted file straight into chat.</span>
+            <strong>Poseidon × p2r3 Direct File Converter</strong>
+            <span>Drop any file below (or upload via <b>+</b>), pick the target format (PDF, TXT, PNG, JPG, MP3, etc.) and click Convert — Poseidon captures the converted file automatically with zero downloading!</span>
           </div>
-          <a href="https://p2r3.github.io/convert/" target="_blank" rel="noopener" class="ghost action-btn" style="text-decoration:none; white-space:nowrap;">Open Full Tab ↗</a>
+          <label class="ghost action-btn" style="cursor:pointer; white-space:nowrap;">
+            + Drop File Into p2r3
+            <input id="p2r3DirectInput" type="file" accept="*/*" hidden />
+          </label>
         </div>
-        <iframe id="p2r3ConverterFrame" class="p2r3-iframe" data-src="https://p2r3.github.io/convert/" title="Universal File Converter"></iframe>
+
+        <div id="p2r3ReadyBar" class="p2r3-ready-bar hidden">
+          <div class="p2r3-ready-files" id="p2r3ReadyFiles"></div>
+          <div class="p2r3-send-wrap">
+            <button id="p2r3SendMenuBtn" type="button" class="primary action-btn">Send to Poseidon ▾</button>
+            <div id="p2r3SendDropdown" class="p2r3-send-dropdown hidden">
+              <button type="button" data-p2r3-send="current">
+                <strong>Send with Current Message</strong>
+                <span>Restores what you already typed &amp; attaches converted file(s) so you can keep adding more</span>
+              </button>
+              <button type="button" data-p2r3-send="new">
+                <strong>Send with New Message</strong>
+                <span>Clears message box clean &amp; attaches converted file(s) so you can type fresh now</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <iframe id="p2r3ConverterFrame" class="p2r3-iframe" data-src="/p2r3/" title="Universal File Converter"></iframe>
       </div>
     </div>
   </div>
