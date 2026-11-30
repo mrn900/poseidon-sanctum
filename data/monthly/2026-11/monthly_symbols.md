@@ -417,7 +417,9 @@
 --------------------------------------------------------------------------------
 
 ### KNIFE (Active in 1 vision)
-*Dates in Month:* 8 November 2026
+*Dates in Month:* 8 November 2026, 29 November 2026
+
+**Esoteric Reading:** surgical extraction of false loyalty through sudden, painful exposure
 
 --------------------------------------------------------------------------------
 

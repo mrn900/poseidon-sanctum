@@ -69,7 +69,7 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v45';");
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v46';");
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 
 // 5b. Copy beacon.json if present
@@ -95,6 +95,19 @@ if (stateObj.settings) {
 }
 fs.writeFileSync(path.join(srcDir, 'data_state.json'), JSON.stringify(stateObj));
 fs.writeFileSync(path.join(dstDir, 'data_state.json'), JSON.stringify(stateObj));
+
+// 6b. Export live enriched models_catalog.json so mobile/GitHub Pages sees ALL newest models, costs & descriptions!
+try {
+  const mOut = cp.execSync('curl -s http://127.0.0.1:7777/api/models?refresh=1', { timeout: 15000, maxBuffer: 5 * 1024 * 1024 }).toString();
+  if (mOut && mOut.startsWith('{')) {
+    const mObj = JSON.parse(mOut);
+    mObj.keyStatus = { gemini: true, openai: false, anthropic: false, kimi: false };
+    fs.writeFileSync(path.join(srcDir, 'models_catalog.json'), JSON.stringify(mObj, null, 2));
+    fs.writeFileSync(path.join(dstDir, 'models_catalog.json'), JSON.stringify(mObj, null, 2));
+  }
+} catch (e) {
+  console.warn('Could not export live models_catalog.json:', e.message);
+}
 
 // 7. Prepare app.js with relative paths and encoded Gemini key fallback
 let appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');

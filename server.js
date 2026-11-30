@@ -3894,6 +3894,38 @@ const server = http.createServer(async (req, res) => {
         const balances = await checkProviderBalances();
         return send(res, 200, balances);
       }
+      if (req.method === 'POST' && url.pathname === '/api/parse-file') {
+        const b = await body(req);
+        const name = String(b.name || 'document');
+        const b64 = String(b.data || '');
+        if (!b64) return send(res, 400, { error: 'Empty file' });
+        const buf = Buffer.from(b64, 'base64');
+        if (/\.pdf$/i.test(name) || b.mime === 'application/pdf') {
+          const tmpPdf = path.join(os.tmpdir(), `poseidon_att_${Date.now()}.pdf`);
+          fs.writeFileSync(tmpPdf, buf);
+          try {
+            const pyBin = fs.existsSync('/Library/Frameworks/Python.framework/Versions/3.14/bin/python3')
+              ? '/Library/Frameworks/Python.framework/Versions/3.14/bin/python3'
+              : 'python3';
+            const textOut = await new Promise((resolve, reject) => {
+              execFile(pyBin, ['-c', `import pypdf,sys;r=pypdf.PdfReader(sys.argv[1]);print(len(r.pages));print("\\n\\n".join((p.extract_text() or "") for p in r.pages[:60]))`, tmpPdf], { maxBuffer: 20 * 1024 * 1024 }, (err, stdout) => {
+                if (err) return reject(err);
+                resolve(stdout);
+              });
+            });
+            try { fs.unlinkSync(tmpPdf); } catch {}
+            const nl = textOut.indexOf('\n');
+            const pages = Number(textOut.slice(0, nl).trim()) || 1;
+            const extracted = textOut.slice(nl + 1).trim().slice(0, 60000);
+            return send(res, 200, { ok: true, name, pages, text: extracted });
+          } catch (e) {
+            try { fs.unlinkSync(tmpPdf); } catch {}
+            return send(res, 500, { error: 'Could not extract PDF text: ' + e.message });
+          }
+        }
+        const utfText = buf.toString('utf8').slice(0, 60000);
+        return send(res, 200, { ok: true, name, pages: 1, text: utfText });
+      }
       if (req.method === 'GET' && url.pathname === '/api/monthly') {
         let list = [];
         if (!fs.existsSync(MONTHLY_DIR) || fs.readdirSync(MONTHLY_DIR).filter(f => !f.startsWith('.')).length === 0) {
