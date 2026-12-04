@@ -2563,7 +2563,7 @@ async function chat(message, images = []) {
   return reply;
 }
 
-async function chatStream(message, res, images = []) {
+async function chatStream(message, res, images = [], reqProvider = '', reqModel = '') {
   images = cleanImages(images);
   const nowTs = Date.now();
   const userEntry = { role: 'user', content: message, ts: nowTs };
@@ -2579,12 +2579,12 @@ async function chatStream(message, res, images = []) {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
     'Connection': 'keep-alive',
-    'Access-Control-Allow-Origin': '*'
+    ...CORS_HEADERS
   });
 
-  let provider = settings.provider || 'gemini';
+  let provider = (reqProvider && DEFAULT_MODELS[reqProvider]) ? reqProvider : (settings.provider || 'gemini');
   let key = getApiKeyForProvider(provider);
-  let activeModel = settings.model || DEFAULT_MODELS[provider];
+  let activeModel = reqModel || ((provider === settings.provider && settings.model) ? settings.model : DEFAULT_MODELS[provider]);
   let fullReply = '';
   let fullThought = '';
   const inChars = (system || '').length + history.reduce((a, m) => a + (m.content || '').length, 0);
@@ -4560,11 +4560,11 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, publicBrain());
       if (req.method === 'POST' && url.pathname === '/api/chat') {
         const isStream = url.searchParams.get('stream') === 'true';
-        const { message: rawMsg, images } = await body(req);
+        const { message: rawMsg, images, provider: reqProv, model: reqMod } = await body(req);
         const message = (rawMsg && rawMsg.trim()) ? rawMsg : ((images && images.length) ? 'Look at this image. Tell me exactly what you see, what it means, and what I should do.' : '');
         if (!message || !message.trim()) return send(res, 400, { error: 'Empty message' });
         if (isStream) {
-          return await chatStream(message.trim(), res, images);
+          return await chatStream(message.trim(), res, images, reqProv, reqMod);
         } else {
           const reply = await chat(message.trim(), images);
           return send(res, 200, { reply, ts: Date.now() });
