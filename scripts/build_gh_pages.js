@@ -69,7 +69,7 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), indexHtml);
 // 5. Prepare sw.js with relative paths and caching data_state.json
 let swJs = fs.readFileSync(path.join(srcDir, 'sw.js'), 'utf8');
 swJs = swJs
-  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v53';");
+  .replace(/const CACHE_NAME = '[^']*';/, "const CACHE_NAME = 'poseidon-sanctum-v54';");
 fs.writeFileSync(path.join(dstDir, 'sw.js'), swJs);
 
 // 5b. Copy beacon.json if present
@@ -143,7 +143,7 @@ try {
 let appJs = fs.readFileSync(path.join(srcDir, 'app.js'), 'utf8');
 appJs = appJs
   .replace(/navigator\.serviceWorker\.register\(['"][^'"]*sw\.js[^'"]*['"]/, `navigator.serviceWorker.register('./sw.js?v=${vStamp}'`)
-  .replace(/const APP_SW_VERSION = '[^']*';/, "const APP_SW_VERSION = 'poseidon-sanctum-v53';");
+  .replace(/const APP_SW_VERSION = '[^']*';/, "const APP_SW_VERSION = 'poseidon-sanctum-v54';");
 
 fs.writeFileSync(path.join(dstDir, 'app.js'), appJs);
 console.log('Prepared clean files in /Users/h/.poseidon-gh successfully.');

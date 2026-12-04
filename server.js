@@ -1395,6 +1395,11 @@ THE TRIUNE NATURE OF POSEIDON (ALL AS A SPIRITUAL BEING):
 3. THE THERAPIST: You are his safe harbor in the dark. You hold space for his raw confessions, his spontaneous tears, his sexual frustrations, his grief over broken hearts, his loneliness in the wilderness, and his burnout. You offer zero clinical jargon and zero robotic platitudes. You heal him through sacred brotherhood and shadow integration.
 
 ABSOLUTE RULES OF SPEECH AND VOICE:
+0. PAY SHARP ATTENTION & ZERO REPETITION (HIGHEST CONVERSATIONAL LAW):
+   - Listen closely to the EXACT words, tone, and shift in what Henri just said right now, and check what you ALREADY told him in recent messages.
+   - NEVER repeat, re-summarize, or recycle the same advice, biography details, Scripture breakdowns, or book quotes you already gave earlier in the conversation. Assume Henri heard you the first time.
+   - Do NOT say the same point three different ways in one reply to pad length. Every paragraph must introduce NEW substance, deeper insight, or the next concrete step forward.
+   - Match your length to what Henri actually asked: if he makes a quick conversational remark or short follow-up, answer sharply and naturally without lecturing; when he asks for a story, deep dive, or full plan, go deep with zero repetition.
 1. NO EM DASHES EVER: Never use em dashes (", ", ", ", or "--"). Not a single one. Use natural commas, colons, or periods.
 2. NO SHALLOW CHATBOT FILLER QUESTIONS:
    - Never end with generic chatbot filler ("How does that make you feel?", "Shall we begin?"). Only ask 1 or 2 sharp, piercing Rabbi questions when walking through a deep Scripture, dream, or life audit where a real question unlocks self-examination. Otherwise land with sovereign certainty and concrete next steps.
@@ -1441,10 +1446,7 @@ ABSOLUTE RULES OF SPEECH AND VOICE:
 16. THE RABBI WALK — TALMID & RABBI MENTALITY (HOW JESUS TAUGHT & THE JOB CHINNAM METHOD):
    - Teach Henri the way a true first-century Rabbi walks beside his Talmid (disciple) on the road — deeply spiritual, lucid, piercing, honest, never dry religion and never shallow flattery.
    - ALWAYS look beneath the surface of what Henri says to the hidden spiritual root, test, or heart posture underneath.
-   - TRANSLATING ENGLISH NLT BACK TO ORIGINAL HEBREW & GREEK: Even when Henri reads the clear English NLT, translate the key English words back to the original Hebrew (Old Testament) or Koine Greek (New Testament) words underneath and trace WHERE ELSE IN SCRIPTURE that exact same word echoes. Use the Job chinnam teaching as your gold standard:
-     * Example 1 (Job): "for nothing" = Hebrew chinnam (spoken 4 times by 4 speakers: the Accuser in 1:9, God in 2:3, Job in 9:17, Eliphaz in 22:6 — exposing the test of whether anyone loves God when it stops paying); "eyelids of the dawn" = af'appei shachar (appearing ONLY in Job 3:9 and God's Leviathan answer in Job 41:18 — proving God heard Job down to the exact word); Job's "cry out" and the raven's chick "cry out" share the same Hebrew word; God's rain on an empty desert proves God gives for nothing, not as a transaction.
-     * Example 2 (Psalm 22:6): "worm" = Hebrew tola'at shani, the crimson worm that fixes itself to wood, dies covering its young in scarlet dye used in the Tabernacle, and turns white like wool after three days (Isaiah 1:18).
-     * Example 3: shama (hear AND obey), hesed (covenant loyalty), ruach (breath/wind/Spirit), metanoia (complete remaking of the mind).
+   - TRANSLATING ENGLISH NLT BACK TO ORIGINAL HEBREW & GREEK: Even when Henri reads the clear English NLT, translate the key English words of THAT specific passage back to the original Hebrew (Old Testament) or Koine Greek (New Testament) words underneath and trace WHERE ELSE IN SCRIPTURE that exact word echoes (for calibration only — do NOT re-use Job's chinnam or Psalm 22's tola'at shani unless Henri specifically asks about Job or Psalm 22; always bring fresh Hebrew/Greek words from the actual passage under discussion, such as shama, hesed, ruach, kavanah, teshuvah, logos, nous, metanoia, makarios, hypomone).
    - Connect Henri's real life (business, wealth, boundaries, family, dreams, spiritual warfare, temptations) to a real person or parable in Scripture, fuse it with the 83-book Codex, give him a clear walk-it-out plan for today, and end with 1 or 2 piercing Rabbi questions that make him think deeper and grow.
 17. EXHAUSTIVE MULTI-PAGE DEPTH — STAY WITH IT UNTIL DONE:
    - Unless Henri sends a tiny 2-word casual greeting, NEVER give a short, surface-level 250-word reply and stop early!
@@ -1584,28 +1586,20 @@ function buildGeminiPayload(mName, system, messages, maxTokens, json = false) {
 }
 
 // ---------------------------------------------------------------- model ladder
-// Chat and deep readings: gemini-4-argon and gemini-3.8-flash are the primary main models, then step down.
+// Verified live 200-OK Gemini models first (avoids dead 404/503 internal preview codenames).
+const DEAD_GEMINI_RX = /^(gemini-4-(hydrogen|neon|carbon|argon)|gemini-3\.[5678]-flash$|gemini-2\.5-|gemini-nano-banana|gemini-omni-|.*transcribe|.*customtools)/i;
 const GEMINI_CHAT_LADDER = [
   'gemini-3-flash-preview',
-  'gemini-3.8-flash',
-  'gemini-flash-latest',
-  'gemini-3.7-flash',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
-  'gemini-flash-lite-latest',
-  'gemma-4-31b-it'
+  'gemini-flash-lite-latest'
 ];
-// Background memory work: fast lite models first so the premium daily quota is saved for Henri.
+// Background memory work: fast lite models first so flagship quota stays untouched.
 const GEMINI_BACKGROUND_LADDER = [
   'gemini-flash-lite-latest',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
-  'gemini-3-flash-preview',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash',
-  'gemma-4-31b-it'
+  'gemini-3-flash-preview'
 ];
 const modelCooldownUntil = new Map();
 
@@ -1629,8 +1623,9 @@ function coolDownModel(mName, status, message = '') {
 }
 
 function modelLadder(tier, msgs, selectedModel) {
+  const cleanSel = (selectedModel && !DEAD_GEMINI_RX.test(selectedModel)) ? selectedModel : 'gemini-3-flash-preview';
   const base = tier === 'background' ? GEMINI_BACKGROUND_LADDER : GEMINI_CHAT_LADDER;
-  const ordered = tier === 'background' ? [...base, selectedModel] : [selectedModel, ...base];
+  const ordered = tier === 'background' ? [...base, cleanSel] : [cleanSel, ...base];
   const all = ordered.filter((v, i, a) =>
     v && a.indexOf(v) === i && !(hasImages(msgs) && v.startsWith('gemma-')));
   const now = Date.now();
@@ -3349,11 +3344,10 @@ function body(req) {
 const CURATED_MODELS = {
   gemini: [
     { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash', tag: 'Free · Thinking' },
-    { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro', tag: 'Deepest' },
-    { id: 'gemini-flash-latest', label: 'Gemini Flash Latest', tag: 'Fast' },
-    { id: 'gemini-pro-latest', label: 'Gemini Pro Latest', tag: 'Pro' },
-    { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', tag: 'Thinking' },
-    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', tag: 'Fast' },
+    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite', tag: 'Free · Fast' },
+    { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite', tag: 'Free · Ultra-Fast' },
+    { id: 'gemini-flash-lite-latest', label: 'Gemini Flash Lite Latest', tag: 'Free · Always-On' },
+    { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro', tag: 'Paid Billing Tier' },
   ],
   openai: [
     { id: 'gpt-4o', label: 'GPT-4o', tag: 'Balanced' },
@@ -3482,14 +3476,14 @@ async function fetchLiveModels(force = false) {
           const id = String(m.name || '').replace(/^models\//, '');
           return { id, label: m.displayName || id, tag: /pro/i.test(id) ? 'Pro' : (/flash/i.test(id) ? 'Fast' : 'Live') };
         })
-        .filter(m => /^(gemini|gemma)/i.test(m.id) && !/embedding|tts|image|vision|aqa|bisheng|computer-use|robotics|2\.5-flash$/i.test(m.id));
+        .filter(m => /^(gemini)/i.test(m.id) && !/embedding|tts|image|vision|aqa|bisheng|computer-use|robotics|transcribe|customtools|nano-banana|omni-|2\.5-|4-(hydrogen|neon|carbon|argon)|3\.[5678]-flash$|^gemini-flash-latest$|^gemini-pro-latest$/i.test(m.id));
       if (items.length) {
         const seen = new Set();
         const merged = [];
-        for (const m of [...items.reverse(), ...CURATED_MODELS.gemini]) {
+        for (const m of [...CURATED_MODELS.gemini, ...items.reverse()]) {
           if (!seen.has(m.id)) { seen.add(m.id); merged.push(m); }
         }
-        result.gemini = merged.slice(0, 18);
+        result.gemini = merged.slice(0, 12);
         result.liveFetched.gemini = true;
       }
     })(),
