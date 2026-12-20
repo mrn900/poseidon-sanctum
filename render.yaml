@@ -3,10 +3,18 @@ services:
     name: poseidon-sanctum
     env: node
     plan: free
-    buildCommand: npm install
+    buildCommand: npm install --omit=dev
     startCommand: node server.js
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 7777
+      - key: POSEIDON_DATA_DIR
+        value: /data
+      # Set these in the hosting dashboard (never commit secrets):
+      # - DATABASE_URL (free Neon or Supabase Postgres connection string — keeps all data persistent even on free tier)
+      # - GEMINI_API_KEY
+      # - OPENAI_API_KEY
+      # - ANTHROPIC_API_KEY
+      # - MOONSHOT_API_KEY

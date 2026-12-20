@@ -2,18 +2,17 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy dependency files
-COPY package.json ./
+# Install production dependencies
+COPY package.json package-lock.json* ./
+RUN npm install --omit=dev
 
-# Copy all application files
+# Copy application files
 COPY . .
 
-# Set production environment variables
 ENV NODE_ENV=production
 ENV PORT=7777
+ENV POSEIDON_DATA_DIR=/app/data
 
-# Expose server port
 EXPOSE 7777
 
-# Start the continuous 24/7 Poseidon server
 CMD ["node", "server.js"]
