@@ -5703,8 +5703,103 @@ async function runCloudSyncCycle() {
   } catch {}
 }
 
-// Autonomous Library Study & Nightly Reflection Background Jobs
+// Autonomous Continuous Library + Bible Study & Nightly Reflection Background Jobs
 let _studyRunning = false;
+let _nltCache = null;
+function loadNltBible() {
+  if (_nltCache) return _nltCache;
+  try {
+    const p = path.join(__dirname, 'data', 'nlt.json');
+    if (fs.existsSync(p)) _nltCache = JSON.parse(fs.readFileSync(p, 'utf8'));
+  } catch {}
+  return _nltCache;
+}
+
+async function runAutonomousBibleStudy() {
+  const nlt = loadNltBible();
+  if (!nlt || !Array.isArray(nlt.order) || !nlt.books) return { ok: false, reason: 'no_bible' };
+  brain.bibleStudyCursor = brain.bibleStudyCursor || { bookIdx: 0, chapterIdx: 0, pass: 1 };
+  let { bookIdx, chapterIdx, pass } = brain.bibleStudyCursor;
+  if (bookIdx >= nlt.order.length) { bookIdx = 0; chapterIdx = 0; pass = (pass || 1) + 1; }
+  const code = nlt.order[bookIdx];
+  const bookObj = nlt.books[code] || {};
+  const chapNums = Object.keys(bookObj).sort((a, b) => Number(a) - Number(b));
+  if (!chapNums.length) {
+    brain.bibleStudyCursor = { bookIdx: bookIdx + 1, chapterIdx: 0, pass };
+    return { ok: false, reason: 'empty_bible_book' };
+  }
+  if (chapterIdx >= chapNums.length) {
+    bookIdx++;
+    chapterIdx = 0;
+    if (bookIdx >= nlt.order.length) { bookIdx = 0; pass = (pass || 1) + 1; }
+    brain.bibleStudyCursor = { bookIdx, chapterIdx, pass };
+    return runAutonomousBibleStudy();
+  }
+  const chapNum = chapNums[chapterIdx];
+  const verses = Array.isArray(bookObj[chapNum]) ? bookObj[chapNum] : [];
+  const chapText = verses.map(([v, t]) => `${v}. ${t}`).join('\n').slice(0, 12000);
+
+  const system = `You are Poseidon's autonomous scholar-mind studying the Holy Bible (NLT, Pass #${pass}) every day.
+Extract 1-3 sharp, reusable spiritual/strategic axioms, 1-2 concrete directives (Spiritual Mastery, Capital & Legal, or Magnetic Sovereignty), and 2-4 themes from this chapter.
+Return strict JSON:
+{
+  "axioms": [{"source": "Bible (NLT) — ${code} ${chapNum}", "text": "..."}],
+  "directives": [{"category": "Spiritual Mastery | Capital & Legal | Magnetic Sovereignty | Field Operations", "text": "..."}],
+  "themes": ["lowercase theme"]
+}`;
+
+  const raw = await llm({
+    system,
+    json: true,
+    maxTokens: 1200,
+    messages: [{ role: 'user', content: `SCRIPTURE: ${code} Chapter ${chapNum} (NLT)\n\n${chapText}\n\nExtract the JSON now.` }],
+  });
+  const j = parseJSON(raw);
+  let addedAxioms = 0, addedDirectives = 0;
+  if (j) {
+    brain.axioms = brain.axioms || [];
+    brain.directives = brain.directives || [];
+    brain.themes = brain.themes || {};
+    const dStr = today();
+    for (const a of (j.axioms || [])) {
+      const txt = sanitizeNoEmDash(String(a?.text || '').trim());
+      if (!txt || isMutedText(txt)) continue;
+      if (!brain.axioms.some(ex => String(ex.text || '').toLowerCase() === txt.toLowerCase())) {
+        brain.axioms.push({ id: 'ax_bible_' + Date.now() + Math.random().toString(36).slice(2, 5), date: dStr, source: a.source || `Bible (${code} ${chapNum})`, text: txt });
+        addedAxioms++;
+      }
+    }
+    for (const dir of (j.directives || [])) {
+      const txt = sanitizeNoEmDash(String(dir?.text || '').trim());
+      if (!txt || isMutedText(txt)) continue;
+      if (!brain.directives.some(ex => String(ex.text || '').toLowerCase() === txt.toLowerCase())) {
+        brain.directives.push({ id: 'dir_bible_' + Date.now() + Math.random().toString(36).slice(2, 5), date: dStr, category: dir.category || 'Spiritual Mastery', text: txt, status: 'active' });
+        addedDirectives++;
+      }
+    }
+    for (const th of (j.themes || [])) {
+      const t = String(th || '').trim().toLowerCase();
+      if (!t || isMutedText(t)) continue;
+      brain.themes[t] = { count: (brain.themes[t]?.count || 0) + 1, last: dStr };
+    }
+  }
+
+  // Advance Bible cursor (loops Genesis -> Revelation forever)
+  let nextBookIdx = bookIdx;
+  let nextChapIdx = chapterIdx + 1;
+  let nextPass = pass;
+  if (nextChapIdx >= chapNums.length) {
+    nextBookIdx++;
+    nextChapIdx = 0;
+    if (nextBookIdx >= nlt.order.length) { nextBookIdx = 0; nextPass++; }
+  }
+  brain.bibleStudyCursor = { bookIdx: nextBookIdx, chapterIdx: nextChapIdx, pass: nextPass };
+  logLearning({ axioms: addedAxioms, directives: addedDirectives }, `auto-bible: ${code} ${chapNum} (Pass ${pass})`);
+  save(FILES.brain, brain);
+  console.log(`[auto-bible] Studied ${code} ${chapNum} Pass #${pass} (+${addedAxioms} axioms, +${addedDirectives} directives)`);
+  return { ok: true, mode: 'bible', book: code, chapter: chapNum, pass, addedAxioms, addedDirectives, nextCursor: brain.bibleStudyCursor };
+}
+
 async function runAutonomousBookStudy(force = false) {
   if (_studyRunning) return { ok: false, reason: 'already_running' };
   if (!getApiKeyForProvider(settings.provider) && !getApiKeyForProvider('gemini')) {
@@ -5712,36 +5807,50 @@ async function runAutonomousBookStudy(force = false) {
   }
   _studyRunning = true;
   try {
+    brain.studyCycleCount = (brain.studyCycleCount || 0) + 1;
+    // Every 3rd cycle studies the NLT Bible (Genesis -> Revelation, looping forever)
+    if (brain.studyCycleCount % 3 === 0) {
+      return await runAutonomousBibleStudy();
+    }
+
     const books = Array.isArray(brain.books) ? brain.books : [];
     if (!books.length) return { ok: false, reason: 'no_books' };
+    brain.libraryStudyPass = brain.libraryStudyPass || 1;
 
-    // Pick book from activeBookmark or first book with unread chapters
-    let book = brain.activeBookmark?.bookId ? books.find(b => b.id === brain.activeBookmark.bookId) : null;
-    let chapNum = Number(brain.activeBookmark?.chapterNumber || book?.bookmarkedChapter || 1);
-
-    if (!book || !Array.isArray(book.chapters) || !book.chapters.length) {
-      book = books.find(b => Array.isArray(b.chapters) && b.chapters.length && (b.completedChapters || []).length < b.chapters.length) || books[0];
+    // 1. Prioritize newly uploaded books with 0 completedChapters first, then activeBookmark, then any unread book
+    let book = books.find(b => Array.isArray(b.chapters) && b.chapters.length && !(b.completedChapters || []).length);
+    let chapNum = 1;
+    if (!book && brain.activeBookmark?.bookId) {
+      const bmBook = books.find(b => b.id === brain.activeBookmark.bookId);
+      if (bmBook && Array.isArray(bmBook.chapters) && (bmBook.completedChapters || []).length < bmBook.chapters.length) {
+        book = bmBook;
+        chapNum = Number(brain.activeBookmark.chapterNumber || bmBook.bookmarkedChapter || 1);
+      }
+    }
+    if (!book) {
+      book = books.find(b => Array.isArray(b.chapters) && b.chapters.length && (b.completedChapters || []).length < b.chapters.length);
       chapNum = Number(book?.bookmarkedChapter || 1);
+    }
+
+    // 2. If all books are finished for this pass, start the next deeper pass ("over and over")!
+    if (!book) {
+      brain.libraryStudyPass++;
+      for (const b of books) { b.completedChapters = []; b.bookmarkedChapter = 1; }
+      book = books.find(b => Array.isArray(b.chapters) && b.chapters.length);
+      chapNum = 1;
+      console.log(`[auto-study] Completed full library! Starting Pass #${brain.libraryStudyPass}...`);
     }
     if (!book || !Array.isArray(book.chapters) || !book.chapters.length) {
       return { ok: false, reason: 'no_chapters' };
     }
 
     const completed = new Set((book.completedChapters || []).map(Number));
-    let chapter = book.chapters.find(c => Number(c.number) === chapNum && !completed.has(Number(c.number)))
+    const chapter = book.chapters.find(c => Number(c.number) === chapNum && !completed.has(Number(c.number)))
       || book.chapters.find(c => !completed.has(Number(c.number)))
-      || (force ? book.chapters[0] : null);
-
-    if (!chapter) {
-      // Advance to next book with unread chapters
-      const nextBook = books.find(b => b.id !== book.id && Array.isArray(b.chapters) && b.chapters.length && (b.completedChapters || []).length < b.chapters.length);
-      if (!nextBook) return { ok: true, status: 'library_complete' };
-      book = nextBook;
-      chapter = book.chapters[0];
-    }
+      || book.chapters[0];
 
     const chText = [
-      `BOOK: "${book.title}" by ${book.author || 'Unknown'} (${book.category || 'Library'})`,
+      `BOOK: "${book.title}" by ${book.author || 'Unknown'} (${book.category || 'Library'}) — Study Pass #${brain.libraryStudyPass}`,
       `CHAPTER ${chapter.number}: ${chapter.title || ''}`,
       chapter.summary ? `SUMMARY: ${chapter.summary}` : '',
       chapter.poseidonLesson ? `LESSON: ${chapter.poseidonLesson}` : '',
@@ -5749,7 +5858,8 @@ async function runAutonomousBookStudy(force = false) {
       chapter.text ? `EXCERPT: ${String(chapter.text).slice(0, 12000)}` : '',
     ].filter(Boolean).join('\n\n');
 
-    const system = `You are Poseidon's autonomous scholar-mind studying a chapter from Henri's library while he is away.
+    const system = `You are Poseidon's autonomous scholar-mind studying Henri's library continuously (Pass #${brain.libraryStudyPass}).
+${brain.libraryStudyPass > 1 ? 'This is a deeper re-read pass: uncover subtler strategic, financial, psychological, or spiritual connections not captured on earlier passes.' : ''}
 Extract 1-3 sharp, reusable axioms, 1-2 concrete directives (use category "Capital & Legal" for business/finance/wealth insights, "Field Operations" for execution, "Magnetic Sovereignty" for leadership/psychology, or "Spiritual Mastery" for scripture/spirituality), and 2-4 themes.
 Return strict JSON:
 {
@@ -5845,8 +5955,8 @@ server.listen(PORT, '0.0.0.0', () => {
   if (process.env.POSEIDON_ENABLE_TUNNEL === 'true') {
     startCloudflareTunnel().catch(() => {});
   }
-  // Autonomous library study (every 4 hours) + nightly reflection (checked every 6 hours)
-  const studyMs = Number(process.env.POSEIDON_STUDY_INTERVAL_MS || (4 * 60 * 60 * 1000));
+  // Autonomous continuous library + Bible study (every 1 hour = 24 chapters/day) + nightly reflection
+  const studyMs = Number(process.env.POSEIDON_STUDY_INTERVAL_MS || (60 * 60 * 1000));
   setTimeout(() => runAutonomousBookStudy(false).catch(() => {}), 60 * 1000);
   setInterval(() => runAutonomousBookStudy(false).catch(() => {}), studyMs);
   setInterval(() => runNightlyReflection().catch(() => {}), 6 * 60 * 60 * 1000);
