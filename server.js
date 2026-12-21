@@ -7,6 +7,7 @@ const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const zlib = require('zlib');
 const { execFile, spawn } = require('child_process');
 
 // Fix Node 24 undici fetch ETIMEDOUT / EHOSTUNREACH when IPv6 route is unavailable
@@ -3409,8 +3410,21 @@ function send(res, code, obj) {
     try { res.end(); } catch {}
     return;
   }
+  const raw = JSON.stringify(obj);
+  const acceptEnc = String(res.req?.headers?.['accept-encoding'] || '');
+  if (raw.length > 4096 && acceptEnc.includes('gzip')) {
+    zlib.gzip(raw, (err, buf) => {
+      if (err) {
+        res.writeHead(code, { 'Content-Type': 'application/json', ...CORS_HEADERS });
+        return res.end(raw);
+      }
+      res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', ...CORS_HEADERS });
+      res.end(buf);
+    });
+    return;
+  }
   res.writeHead(code, { 'Content-Type': 'application/json', ...CORS_HEADERS });
-  res.end(JSON.stringify(obj));
+  res.end(raw);
 }
 function body(req) {
   return new Promise((ok, fail) => {
@@ -3733,7 +3747,7 @@ const publicSettings = () => {
     defaultModels: DEFAULT_MODELS
   };
 };
-const publicBrain = () => JSON.parse(JSON.stringify(brain, (k, v) => (k === '_lastTick' ? undefined : v)));
+const publicBrain = () => brain;
 
 const mobileInfo = () => ({
   lanIp: getLanIp(),
@@ -4132,7 +4146,13 @@ Produce the complete, detailed dossier now.`;
         });
         return res.end(pocketHtml);
       }
-      if (req.method === 'GET' && url.pathname === '/api/state')
+      if (req.method === 'GET' && url.pathname === '/api/health') {
+        return send(res, 200, { ok: true, hydrated: _hydratedFromDb, storage: db.isEnabled() ? 'postgres' : 'disk' });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/state') {
+        if (_hydrationPromise) {
+          await Promise.race([_hydrationPromise, new Promise(r => setTimeout(r, 15000))]);
+        }
         return send(res, 200, {
           convo,
           brain: publicBrain(),
@@ -4147,6 +4167,7 @@ Produce the complete, detailed dossier now.`;
             tunnelStatus
           }
         });
+      }
       if (req.method === 'GET' && url.pathname === '/api/conversations')
         return send(res, 200, { activeId: activeConvoId, conversations: getConvoList(), dataDir: DATA_DIR, convosDir: CONVOS_DIR, monthlyDir: MONTHLY_DIR });
       if (req.method === 'POST' && url.pathname === '/api/conversations') {
@@ -5809,22 +5830,24 @@ async function runNightlyReflection() {
   }
 }
 
-// Boot server (hydrating from PostgreSQL first if DATABASE_URL is configured)
-(async () => {
-  await hydrateFromPostgres();
-  server.listen(PORT, '0.0.0.0', () => {
-    const lanIp = getLanIp();
-    console.log(`\n  Poseidon has risen.`);
-    console.log(`  Local:  http://localhost:${PORT}`);
-    console.log(`  LAN:    http://${lanIp}:${PORT}`);
-    console.log(`  Storage: ${db.isEnabled() ? 'PostgreSQL + local cache' : DATA_DIR}\n`);
-    if (process.env.POSEIDON_ENABLE_TUNNEL === 'true') {
-      startCloudflareTunnel().catch(() => {});
-    }
-    // Autonomous library study (every 4 hours) + nightly reflection (checked every 6 hours)
-    const studyMs = Number(process.env.POSEIDON_STUDY_INTERVAL_MS || (4 * 60 * 60 * 1000));
-    setTimeout(() => runAutonomousBookStudy(false).catch(() => {}), 60 * 1000);
-    setInterval(() => runAutonomousBookStudy(false).catch(() => {}), studyMs);
-    setInterval(() => runNightlyReflection().catch(() => {}), 6 * 60 * 60 * 1000);
-  });
-})();
+// Boot server IMMEDIATELY so health checks and static UI load in <100ms; hydrate Postgres in background
+let _hydratedFromDb = !db.isEnabled();
+const _hydrationPromise = db.isEnabled()
+  ? hydrateFromPostgres().finally(() => { _hydratedFromDb = true; })
+  : null;
+
+server.listen(PORT, '0.0.0.0', () => {
+  const lanIp = getLanIp();
+  console.log(`\n  Poseidon has risen.`);
+  console.log(`  Local:  http://localhost:${PORT}`);
+  console.log(`  LAN:    http://${lanIp}:${PORT}`);
+  console.log(`  Storage: ${db.isEnabled() ? 'PostgreSQL + local cache' : DATA_DIR}\n`);
+  if (process.env.POSEIDON_ENABLE_TUNNEL === 'true') {
+    startCloudflareTunnel().catch(() => {});
+  }
+  // Autonomous library study (every 4 hours) + nightly reflection (checked every 6 hours)
+  const studyMs = Number(process.env.POSEIDON_STUDY_INTERVAL_MS || (4 * 60 * 60 * 1000));
+  setTimeout(() => runAutonomousBookStudy(false).catch(() => {}), 60 * 1000);
+  setInterval(() => runAutonomousBookStudy(false).catch(() => {}), studyMs);
+  setInterval(() => runNightlyReflection().catch(() => {}), 6 * 60 * 60 * 1000);
+});

@@ -337,15 +337,15 @@
   if (msgsEl && typeof MutationObserver !== 'undefined') {
     let rafId = null;
     const obs = new MutationObserver(() => {
+      if (rafId) return;
       const distFromBottom = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight;
       if (distFromBottom < 140) {
-        if (rafId) cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(() => {
           msgsEl.scrollTop = msgsEl.scrollHeight;
           rafId = null;
         });
       }
     });
-    obs.observe(msgsEl, { childList: true, subtree: true, characterData: true });
+    obs.observe(msgsEl, { childList: true });
   }
 })();
