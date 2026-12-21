@@ -840,6 +840,8 @@ let _vaultSaveTimer = null;
 let _codexHydrating = false;
 
 function _flushLocalVaultNow() {
+  // When connected to the live cloud server + Postgres, never freeze the main thread dumping 9MB of books to localStorage.
+  if (!isStaticOnlyOrigin()) return;
   try {
     const rawBrain = state.brain || {};
     const preservedBooks = Array.isArray(rawBrain.books)
@@ -4912,6 +4914,7 @@ function saveLocalConversationsStore(mapObj) {
 }
 
 function syncCurrentConvoToLocalStore() {
+  if (!isStaticOnlyOrigin()) return;
   const activeId = state.activeConvoId || 'main';
   const mapObj = getLocalConversationsStore();
   mapObj[activeId] = state.convo || [];

@@ -5955,9 +5955,9 @@ server.listen(PORT, '0.0.0.0', () => {
   if (process.env.POSEIDON_ENABLE_TUNNEL === 'true') {
     startCloudflareTunnel().catch(() => {});
   }
-  // Autonomous continuous library + Bible study (every 1 hour = 24 chapters/day) + nightly reflection
-  const studyMs = Number(process.env.POSEIDON_STUDY_INTERVAL_MS || (60 * 60 * 1000));
-  setTimeout(() => runAutonomousBookStudy(false).catch(() => {}), 60 * 1000);
+  // Autonomous continuous library + Bible study (every 5 minutes = 288 chapters/day) + nightly reflection
+  const studyMs = Number(process.env.POSEIDON_STUDY_INTERVAL_MS || (5 * 60 * 1000));
+  setTimeout(() => runAutonomousBookStudy(false).catch(() => {}), 30 * 1000);
   setInterval(() => runAutonomousBookStudy(false).catch(() => {}), studyMs);
   setInterval(() => runNightlyReflection().catch(() => {}), 6 * 60 * 60 * 1000);
 });
